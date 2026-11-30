@@ -326,6 +326,27 @@ void main(){
       float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
       liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65*sandVisibility);
     }
+    // A moving, broken line of sea foam where the shallow water washes over the visible sand.
+    // The shoreline bends gently and the foam stretches into soft ribbons instead of isolated dots.
+    float shoreNoise=fbm(vec2(uv.x*7.5+drift*.10,drift*.13));
+    float shoreLine=.31
+      +sin(uv.x*11.0+drift*1.15)*.026
+      +sin(uv.x*23.0-drift*.72)*.012
+      +(shoreNoise-.5)*.052;
+    float shoreDistance=abs(depth-shoreLine);
+    float foamBody=1.0-smoothstep(.018,.072,shoreDistance);
+    float foamCrest=1.0-smoothstep(.004,.022,abs(depth-(shoreLine+sin(uv.x*31.0-drift*1.6)*.009)));
+    float foamTexture=fbm(vec2(uv.x*25.0+drift*.28,depth*39.0-drift*.52));
+    float foamBreak=smoothstep(.30,.66,foamTexture);
+    float shoreFoam=clamp((foamBody*.48+foamCrest*.52)*(.28+.72*foamBreak),0.0,1.0);
+    // A faint secondary wash trails behind the main foam edge across the wet sand.
+    float backwashLine=shoreLine-.075+sin(uv.x*17.0+drift*.82)*.018;
+    float backwash=1.0-smoothstep(.009,.032,abs(depth-backwashLine));
+    float backwashTexture=smoothstep(.43,.72,fbm(vec2(uv.x*19.0-drift*.2,depth*31.0+drift*.35)));
+    shoreFoam=max(shoreFoam,backwash*backwashTexture*.30);
+    vec3 seaFoam=mix(vec3(.72,.94,.91),vec3(.94,1.0,.98),foamCrest*.55);
+    liquid=mix(liquid,seaFoam,shoreFoam*sandVisibility*.82);
+
     // Rose Quartz: combine Blue Flame's flowing mesh with Glacier Glass's layered wave reflections.
     vec2 roseSurfaceQ=q+flow*.58+vec2(drift*.04,-drift*.06);
     float roseSurfaceWarp=fbm(roseSurfaceQ*vec2(2.7,3.6)+vec2(drift*.12,-drift*.17));
