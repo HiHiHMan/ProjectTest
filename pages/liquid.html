@@ -280,9 +280,9 @@ void main(){
     vec3 wetSand=vec3(.68,.56,.39)+sandShade;
     vec3 paleSand=vec3(.84,.75,.59)+sandShade;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
-    // Tropical sea-blue: vivid azure in shallow areas, richer ocean blue in depth.
-    vec3 clearWater=mix(vec3(.015,.38,.82),vec3(.025,.53,.96),smoothstep(.05,.9,depth));
-    float shallowTint=.70+.12*depth;
+    // Match the collection's natural turquoise-to-deep-blue water palette.
+    vec3 clearWater= mix(vec3(.12,.48,.49),vec3(.025,.20,.29),smoothstep(.05,.9,depth));
+    float shallowTint=.58+.10*depth;
     liquid=mix(sandColor,clearWater,shallowTint);
     // Soft caustic ribbons refract sunlight onto the sandy bottom.
     float causticA=sin(seabedQ.x*11.0+seabedQ.y*7.0+n*3.0-drift*.45);
@@ -309,7 +309,7 @@ void main(){
       liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65);
     }
     // Keep surface reflections broad and subdued so the seabed remains visible.
-    liquid+=vec3(.30,.64,1.0)*(broadReflection*.045+highlight*.010);
+    liquid+=vec3(.48,.70,.72)*(broadReflection*.055+highlight*.014);
   }
 
   if(glassStudy>.5){
