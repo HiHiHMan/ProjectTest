@@ -96,38 +96,123 @@ void main(){
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
  if(uMode<.5){
-  // Elevated top-side view: looking down across a broad liquid plane toward its distant edge.
+  // One restrained hue across every liquid study; variation comes from surface geometry.
   float horizon=0.19+0.012*sin(uv.x*8.0-t*.7)+0.006*sin(uv.x*17.0+t*.5);
   float water=smoothstep(horizon-.012,horizon+.018,uv.y);
   float depth=clamp((uv.y-horizon)/(1.0-horizon),0.0,1.0);
   float perspective=.58+depth*.72;
   vec2 plane=vec2((uv.x-.5)/perspective,depth*2.6);
   float drift=t*.42;
-  vec2 flow=vec2(fbm(plane*vec2(2.2,1.5)+vec2(drift,-drift*.38)),fbm(plane*vec2(2.0,2.7)+vec2(-drift*.45,drift*.28)))-.5;
+  vec2 flow=vec2(
+    fbm(plane*vec2(2.2,1.5)+vec2(drift,-drift*.38)),
+    fbm(plane*vec2(2.0,2.7)+vec2(-drift*.45,drift*.28))
+  )-.5;
   vec2 q=plane+flow*.22;
-  float broad=fbm(q*vec2(2.4,4.2)+vec2(-drift*.45,drift*.12));
-  float detail=fbm(q*vec2(7.0,11.0)+flow*1.4+vec2(drift*.8,-drift*.6));
-  float longWave=sin(q.y*15.0+q.x*2.4+fbm(q*3.0)*4.0-drift*2.0);
-  float ringA=length((q-vec2(-.32,.72))*vec2(1.0,.72));
-  float ringB=length((q-vec2(.38,1.48))*vec2(.8,.62));
-  float rings=pow(.5+.5*cos(ringA*47.0-drift*3.2),13.0)*.55+pow(.5+.5*cos(ringB*39.0-drift*2.6),15.0)*.42;
-  float ridge=pow(max(0.0,sin(q.y*18.0+q.x*1.8+broad*5.0-drift*2.4)),10.0);
-  float glint=pow(max(0.0,sin(q.x*23.0+detail*12.0+q.y*9.0-drift*3.0)),18.0);
-  vec3 deep=mix(c3,c2,smoothstep(.02,.9,depth));
-  vec3 body=mix(deep,c1,smoothstep(.18,.84,broad)*.42);
-  body=mix(body,c2,.12+.12*(.5+.5*longWave));
-  float reflections=(ridge*.22+rings*.24+glint*.16)*smoothstep(.04,.35,depth);
-  vec3 liquid=body*(.78+.18*detail)+reflections*vec3(.72,.86,1.0)+glint*c1*.24;
-  liquid+=pow(max(0.0,1.0-abs(detail-.63)*5.0),5.0)*.11*mix(c1,c2,.5);
+  float n=fbm(q*vec2(3.0,4.0)+vec2(-drift*.3,drift*.18));
+  float fine=fbm(q*vec2(12.0,15.0)+flow*1.2+vec2(drift*.7,-drift*.5));
+  float style=floor(mod(uStyle,12.0));
+  float structure=.5;
+  float highlight=0.0;
+  float shade=0.0;
+  if(style<.5){
+    // 01 — broad, slow rolling swells
+    float wave=sin(q.y*8.0+sin(q.x*3.0+n*3.0)*2.0-drift*1.4);
+    structure=.5+.5*wave;
+    highlight=pow(max(0.0,wave),9.0);
+    shade=n*.22;
+  }else if(style<1.5){
+    // 02 — tightly packed wind-driven parallel ripples
+    float wave=sin(q.y*43.0+q.x*2.5+n*3.0-drift*3.0);
+    structure=.5+.5*wave;
+    highlight=pow(max(0.0,wave),15.0);
+    shade=sin(q.y*11.0-drift)*.12;
+  }else if(style<2.5){
+    // 03 — expanding circular rings from separate impact points
+    float a=length((q-vec2(-.28,.62))*vec2(1.0,.78));
+    float b=length((q-vec2(.34,1.48))*vec2(.82,.65));
+    float rings=sin(a*54.0-drift*2.6)*.62+sin(b*43.0-drift*2.0)*.38;
+    structure=.5+.5*rings;
+    highlight=pow(max(0.0,rings),12.0);
+    shade=n*.12;
+  }else if(style<3.5){
+    // 04 — interlaced braided currents
+    float a=sin(q.x*13.0+sin(q.y*7.0-drift)*2.0);
+    float b=sin(q.y*12.0-sin(q.x*6.0+drift)*2.0);
+    float braid=a*b;
+    structure=.5+.5*braid;
+    highlight=pow(abs(braid),8.0)*smoothstep(.25,.9,braid);
+    shade=(a+b)*.08;
+  }else if(style<4.5){
+    // 05 — rounded cellular / oil-slick pools
+    float cells=fbm(q*vec2(5.5,7.0)+flow*.9);
+    float edge=abs(cells-.5);
+    structure=1.0-smoothstep(.035,.16,edge);
+    highlight=pow(1.0-smoothstep(.015,.07,edge),3.0);
+    shade=(cells-.5)*.5;
+  }else if(style<5.5){
+    // 06 — long silky streamlines swept diagonally across the surface
+    float line=sin(q.y*28.0+q.x*8.0+n*8.0-drift*2.2);
+    float ribbons=sin(q.y*7.0+q.x*2.0-drift*.8);
+    structure=.5+.5*line;
+    highlight=pow(max(0.0,line),18.0)*(.55+.45*ribbons);
+    shade=ribbons*.18;
+  }else if(style<6.5){
+    // 07 — turbulent eddies with visible rotating centers
+    vec2 a=q-vec2(-.24,.85),b=q-vec2(.36,1.65);
+    float ra=length(a),rb=length(b);
+    float swirl=sin(atan(a.y,a.x)*5.0+ra*24.0-drift*2.0)*.55+
+                sin(atan(b.y,b.x)*4.0-rb*20.0+drift*1.6)*.45;
+    structure=.5+.5*swirl;
+    highlight=pow(max(0.0,swirl),10.0);
+    shade=(n-.5)*.28;
+  }else if(style<7.5){
+    // 08 — scalloped wave fronts with repeating curved crests
+    float front=q.y*17.0+sin(q.x*8.0+n*4.0)*2.8-drift*2.0;
+    float wave=cos(front);
+    structure=.5+.5*wave;
+    highlight=pow(max(0.0,wave),13.0);
+    shade=sin(front*.35)*.13;
+  }else if(style<8.5){
+    // 09 — branching caustic-like light networks
+    float a=sin(q.x*15.0+n*5.0+drift);
+    float b=sin(q.y*18.0-fine*4.0-drift*.7);
+    float net=abs(a*b);
+    structure=1.0-smoothstep(.08,.42,net);
+    highlight=pow(1.0-smoothstep(.025,.16,net),2.0);
+    shade=(a*b)*.12;
+  }else if(style<9.5){
+    // 10 — thick viscous folds and soft ridges
+    float fold=fbm(q*vec2(4.0,5.0)+vec2(sin(q.y*3.0),cos(q.x*3.0))*1.4+vec2(drift*.2,-drift*.4));
+    float ridge=abs(fold-.5);
+    structure=1.0-smoothstep(.025,.22,ridge);
+    highlight=pow(1.0-smoothstep(.012,.09,ridge),2.0);
+    shade=(fold-.5)*.65;
+  }else if(style<10.5){
+    // 11 — lace-like foam filigree and broken delicate edges
+    float lace=fbm(q*vec2(15.0,18.0)+flow*2.0);
+    float veins=abs(lace-.5);
+    structure=1.0-smoothstep(.025,.12,veins);
+    highlight=pow(1.0-smoothstep(.008,.055,veins),2.0)*smoothstep(.35,.7,n);
+    shade=(lace-.5)*.24;
+  }else{
+    // 12 — crosshatched micro-ripples, fine and densely layered
+    float a=sin(q.x*36.0+q.y*8.0+fine*5.0-drift*2.0);
+    float b=sin(q.y*32.0-q.x*10.0+n*5.0+drift*1.7);
+    float crosshatch=a*b;
+    structure=.5+.5*crosshatch;
+    highlight=pow(abs(crosshatch),10.0);
+    shade=(a+b)*.07;
+  }
+  vec3 base=vec3(.035,.29,.36);
+  vec3 light=vec3(.48,.82,.84);
+  float textureValue=clamp(.30+structure*.46+shade+fine*.10,0.0,1.0);
+  vec3 liquid=mix(base,light,textureValue);
+  liquid+=light*highlight*.42;
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
-  vec3 distant=mix(c3,c2,.35)+c1*.08;
+  vec3 distant=base*.72;
   color=mix(distant,liquid,water);
-  color+=horizonLight*(vec3(.72,.86,1.0)*.48+c1*.28);
+  color+=horizonLight*light*.24;
   alpha=max(water*.98,horizonLight*.9);
-  // Each liquid sample varies the scale and rhythm of its surface pattern.
-  float style=mod(uStyle,12.0);
-  float styleFlow=.5+.5*sin(q.y*(11.0+style*1.35)+q.x*(1.4+style*.18)-drift*(1.5+style*.08));
-  color=mix(color,color*(.82+styleFlow*.32)+c1*.08,water*.24);
   color*=.92+.08*smoothstep(0.0,1.0,depth);
  }else{
   // Side-on volumetric smoke rising from a low source, with layered curls and wispy edges.
