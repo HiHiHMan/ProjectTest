@@ -346,8 +346,8 @@ void main(){
     float waterOpacity=mix(.12,.94,smoothstep(.015,.48,waterDepth));
     liquid=mix(sandColor,clearWater,waterCover*waterOpacity);
 
-    // A thin sheet of shallow turquoise water will wash over the dry beach during each surge.
-    roseWashColor=mix(roseDrySandColor,clearWater,.38);
+    // The moving wash blends into damp sand instead of creating a blue outline at the shoreline.
+    roseWashColor=roseWetSandColor;
 
     // Soft moving caustics travel over the sand without turning it into a noisy texture.
     float causticA=sin(seabedQ.x*8.5+seabedQ.y*6.0+sandGrain*2.0-drift*.36);
