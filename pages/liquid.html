@@ -103,6 +103,10 @@ void main(){
   // Fade the water in gradually across a broad transition; avoid a defined shoreline edge.
   float water=smoothstep(horizon-.025,horizon+.105,uv.y);
   float depth=clamp((uv.y-horizon)/(1.0-horizon),0.0,1.0);
+  float style=floor(mod(uStyle,12.0));
+  // Non-beach liquid fills the full canvas with a continuous depth gradient.
+  // Keep Rose Quartz's original shoreline-relative depth so its beach composition stays intact.
+  if(style<3.5||style>4.5) depth=uv.y;
   float perspective=.58+depth*.72;
   vec2 plane=vec2((uv.x-.5)/perspective,depth*2.6);
   float drift=t*.42;
@@ -113,7 +117,6 @@ void main(){
   vec2 q=plane+flow*.22;
   float n=fbm(q*vec2(3.0,4.0)+vec2(-drift*.3,drift*.18));
   float fine=fbm(q*vec2(12.0,15.0)+flow*1.2+vec2(drift*.7,-drift*.5));
-  float style=floor(mod(uStyle,12.0));
   float structure=.5;
   float highlight=0.0;
   float shade=0.0;
