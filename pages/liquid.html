@@ -251,32 +251,32 @@ void main(){
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
   if(glassStudy>.5){
-    // Soft water shimmer follows the moving wave normals, not fixed sparkle points.
-    float waveFacing=clamp(dot(normal,halfDir),0.0,1.0);
-    float reflectionHit=smoothstep(.70,.92,waveFacing);
-    float troughShadow=1.0-smoothstep(-.22,.06,shade);
-    float ridgeLight=.78+diffuse*.32+highlight*.16;
-    liquid*=ridgeLight*(1.0-troughShadow*.17);
+    // Wave-facing highlights softly brighten the raised crests and preserve dark troughs.
+    vec3 glassNormal=normalize(vec3(-dFdx(surfaceHeight)*1.45,-dFdy(surfaceHeight)*1.35,1.0));
+    float waveFacing=clamp(dot(glassNormal,halfDir),0.0,1.0);
+    float reflectionHit=smoothstep(.66,.91,waveFacing);
+    float troughShadow=1.0-smoothstep(-.19,.055,shade);
+    float ridgeLight=.74+diffuse*.36+highlight*.22;
+    liquid*=ridgeLight*(1.0-troughShadow*.19);
     liquid+=skyReflection*(reflectionHit*.075);
 
-    // Layered, feathered reflections drift with the water current.
-    vec2 shimmerQ=q+flow*.82+vec2(drift*.16,-drift*.22);
-    float glimmerWarp=fbm(shimmerQ*vec2(4.2,6.1)+vec2(drift*.12,-drift*.18));
-    float glimmerGrain=fbm(shimmerQ*vec2(12.0,9.0)+flow*1.35+vec2(drift*.42,-drift*.58));
-    float glimmerFine=fbm(shimmerQ*vec2(23.0,16.0)+flow*1.8+vec2(drift*.76,-drift*.9));
-    float glimmerBand=.5+.5*sin(shimmerQ.y*14.0+shimmerQ.x*4.3+glimmerWarp*5.5-drift*1.05);
-    float wideReflection=smoothstep(.48,.72,glimmerGrain);
-    float brokenReflection=smoothstep(.42,.70,glimmerFine);
-    float softRibbon=smoothstep(.62,.88,glimmerBand);
-    float glimmerPatch=wideReflection*(.58+.42*brokenReflection)*softRibbon;
-    float glimmerPulse=.82+.18*(.5+.5*sin(t*1.65+glimmerWarp*7.0+glimmerGrain*3.0));
-    float glimmer=glimmerPatch*reflectionHit*glimmerPulse;
+    // Three scales of reflected light: broad bloom, broken ribbons and tiny soft shimmer.
+    vec2 shimmerQ=q+flow*.78+vec2(drift*.18,-drift*.24);
+    float shimmerWarp=fbm(shimmerQ*vec2(3.8,5.4)+vec2(drift*.13,-drift*.19));
+    float shimmerMid=fbm(shimmerQ*vec2(9.5,12.0)+flow*1.25+vec2(drift*.4,-drift*.55));
+    float shimmerFine=fbm(shimmerQ*vec2(19.0,25.0)+flow*1.7+vec2(drift*.78,-drift*.92));
+    float movingBand=.5+.5*sin(shimmerQ.y*13.5+shimmerQ.x*4.1+shimmerWarp*5.8-drift*1.12);
+    float broadBloom=smoothstep(.46,.69,shimmerWarp)*smoothstep(.26,.78,movingBand);
+    float brokenRibbon=smoothstep(.50,.72,shimmerMid)*smoothstep(.34,.76,movingBand);
+    float fineGlint=smoothstep(.57,.76,shimmerFine)*smoothstep(.44,.80,shimmerMid);
+    float glimmerPulse=.78+.22*(.5+.5*sin(t*1.45+shimmerWarp*7.0+shimmerMid*4.0));
+    float glimmer=(broadBloom*.48+brokenRibbon*.38+fineGlint*.14)*reflectionHit*glimmerPulse;
 
-    // A low, broad bloom merges each glint into the illuminated wave crest.
-    float glowField=smoothstep(.38,.72,glimmerGrain)*reflectionHit;
-    float reflectedSheen=pow(waveFacing,8.0)*(.028+.045*glimmerWarp);
-    liquid+=skyReflection*(glimmer*.24+glowField*.045+reflectedSheen);
-    liquid+=sunReflection*(glimmer*.075+pow(waveFacing,15.0)*.035);
+    // Feathered light spill merges highlights into the wave instead of drawing hard points.
+    float softHalo=smoothstep(.39,.68,shimmerWarp)*reflectionHit;
+    float reflectedSheen=pow(waveFacing,8.0)*(.032+.048*shimmerWarp);
+    liquid+=skyReflection*(glimmer*.27+softHalo*.045+reflectedSheen);
+    liquid+=sunReflection*(glimmer*.065+pow(waveFacing,15.0)*.032);
   }
 
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
