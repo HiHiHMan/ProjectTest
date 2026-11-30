@@ -279,16 +279,15 @@ void main(){
     float nacreBand=.5+.5*sin(nacreQ.x*7.0+nacreQ.y*3.1+nacreWarp*5.4+sin(nacreQ.y*4.0-drift*.22)*1.5-drift*.42);
     float nacreFold=.5+.5*sin(nacreQ.y*5.4-nacreQ.x*2.2+nacreFine*3.8+drift*.30);
     float nacreFlow=nacreBand*.68+nacreFold*.32;
-    vec3 roseShadow=vec3(.25,.105,.29);
-    vec3 rosePink=vec3(.78,.36,.53);
-    vec3 rosePearl=vec3(1.0,.79,.84);
-    vec3 roseLavender=vec3(.58,.48,.78);
-    vec3 roseBase=mix(roseShadow,rosePink,smoothstep(.08,.86,nacreFlow));
-    roseBase=mix(roseBase,roseLavender,smoothstep(.48,.92,nacreFold)*.42);
-    float pearlWash=smoothstep(.48,.88,nacreBand)*(.16+.12*nacreWarp);
-    liquid=mix(liquid,roseBase,.90);
+    // Keep the original vivid Rose Quartz palette: pink, blush and violet.
+    vec3 roseViolet=vec3(.486,.227,.929);
+    vec3 rosePink=vec3(.984,.443,.522);
+    vec3 rosePearl=vec3(.976,.659,.831);
+    vec3 roseBase=mix(roseViolet,rosePink,smoothstep(.12,.82,nacreFlow));
+    float pearlWash=smoothstep(.48,.88,nacreBand)*(.18+.12*nacreWarp);
+    liquid=mix(liquid,roseBase,.94);
     liquid=mix(liquid,rosePearl,pearlWash);
-    float softRidge=pow(max(0.0,nacreFlow-.48),2.0)*.12;
+    float softRidge=pow(max(0.0,nacreFlow-.48),2.0)*.075;
     float nacreSheen=.72+.28*(.5+.5*sin(drift*.8+nacreWarp*4.0+nacreFine*2.5));
     liquid+=rosePearl*(softRidge*nacreSheen);
     liquid*=.91+.09*diffuse;
