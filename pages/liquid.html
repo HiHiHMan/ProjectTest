@@ -280,8 +280,9 @@ void main(){
     vec3 wetSand=vec3(.68,.56,.39)+sandShade;
     vec3 paleSand=vec3(.84,.75,.59)+sandShade;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
-    vec3 clearWater=mix(vec3(.20,.58,.57),vec3(.38,.76,.72),smoothstep(.05,.9,depth));
-    float shallowTint=.27+.08*depth;
+    // Clear sky-blue water with enough transparency to keep the sandy seabed visible.
+    vec3 clearWater=mix(vec3(.18,.56,.86),vec3(.34,.73,.98),smoothstep(.05,.9,depth));
+    float shallowTint=.34+.10*depth;
     liquid=mix(sandColor,clearWater,shallowTint);
     // Soft caustic ribbons refract sunlight onto the sandy bottom.
     float causticA=sin(seabedQ.x*11.0+seabedQ.y*7.0+n*3.0-drift*.45);
