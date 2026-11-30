@@ -493,7 +493,7 @@ void main(){
   color=mix(color,roseWetSandColor,roseWetSandMask*.92);
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
-  color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
+  // Foam remains on the water surface; do not paint white foam trails over the sand.
   color+=horizonLight*skyReflection*.32*(1.0-roseBeachReveal);
   alpha=max(max(water*.98,horizonLight*.9),roseBeachReveal);
  }else{
