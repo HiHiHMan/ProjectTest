@@ -31,10 +31,10 @@ footer{text-align:center;color:#687184;font-size:10px;margin-top:30px}
 </head>
 <body>
 <main class="page">
-<div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–24</span></div>
-<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-four material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Liquid uses natural water tones with depth, reflected sky and directional sunlight; smoke keeps its own restrained palette. Surface structure remains the focus.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>NATURAL WATER LIGHTING</span><span>REALTIME WEBGL 2</span></div></header>
+<div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–25</span></div>
+<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-five material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Liquid uses natural water tones with depth, reflected sky and directional sunlight; smoke keeps its own restrained palette. Surface structure remains the focus.</p><div class="meta"><span>25 EXPERIMENTS</span><span>12 LIQUID / 13 SMOKE</span><span>NATURAL WATER LIGHTING</span><span>REALTIME WEBGL 2</span></div></header>
 <div class="section-head"><strong>VISUAL COLLECTION</strong><small>TEXTURE · DEPTH · REFLECTION · LIGHT</small></div>
-<nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>24</i></button><button data-filter="liquid">Liquid <i>12</i></button><button data-filter="smoke">Smoke <i>12</i></button></nav>
+<nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>25</i></button><button data-filter="liquid">Liquid <i>12</i></button><button data-filter="smoke">Smoke <i>13</i></button></nav>
 <section class="liquid-grid" id="liquid-grid" aria-label="Liquid effects"></section>
 <footer>ProjectTest · Liquid & Smoke visual experiments</footer>
 </main>
@@ -310,24 +310,34 @@ void main(){
     structure=smoothstep(.25,.78,field); wisps=pow(max(0.,v),5.)*.3;
     body=1.-smoothstep(width*.15,width*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
   }else{
-    // 13 A single connected smoke stream enters from the RIGHT and travels LEFT.
-    // The noisy lower/upper contour creates one billowing mass, not separate wisps.
+    // 13 Dispersed, billowing smoke enters from the RIGHT and fans outward.
+    // Distance from the right edge expands the cloud instead of forming a narrow ribbon.
     float xNorm=p.x/(aspect*.5);
-    float advect=drift*2.2;
-    float billow=fbm(vec2(p.x*3.0+advect,uv.y*5.4+drift*.10));
-    float cloudDetail=fbm(vec2(p.x*8.5+advect*1.35,uv.y*11.0+drift*.16));
-    float centerLine=.52+(fbm(vec2(p.x*2.2+advect*.72,2.4))-.5)*.24
-                       +sin(p.x*4.5+advect*.45)*.025;
-    float thickness=.105+.105*billow;
-    float contour=abs(uv.y-centerLine)-thickness+(cloudDetail-.5)*.12;
-    float leftFade=smoothstep(-aspect*.56,-aspect*.12,p.x);
-    body=(1.0-smoothstep(-.045,.09,contour))*leftFade;
-    field=.30+.48*billow+.22*cloudDetail;
-    structure=smoothstep(.28,.76,billow);
-    wisps=pow(max(0.0,cloudDetail-.52),2.0)*.22;
+    float travel=max(aspect*.5-p.x,0.0);
+    float spread=smoothstep(0.0,aspect*.88,travel);
+    float flowTime=drift*1.35;
+    vec2 plume=vec2(travel*2.5,uv.y*4.6);
+    float billow=fbm(plume+vec2(-flowTime,flowTime*.22));
+    float cloudDetail=fbm(plume*vec2(1.8,1.55)+vec2(-flowTime*.72,flowTime*.34));
+    float edgeNoise=fbm(plume*vec2(3.6,3.0)+vec2(-flowTime*1.12,flowTime*.48));
+    float centerLine=.52
+      +(fbm(vec2(travel*3.1-flowTime*.35,2.7))-.5)*(.16+spread*.18)
+      +sin(travel*4.2-flowTime*.65)*(.018+spread*.035);
+    float lobes=sin(travel*11.0+billow*8.0-flowTime*.8);
+    float width=.075+spread*.245+(billow-.5)*(.07+spread*.09)
+      +max(0.0,lobes)*(.025+spread*.055);
+    float raggedEdge=(edgeNoise-.5)*(.075+spread*.075);
+    float distanceFromCore=abs(uv.y-centerLine);
+    float envelope=1.0-smoothstep(width+raggedEdge-.025,width+raggedEdge+.105,distanceFromCore);
+    float pockets=smoothstep(.12,.82,cloudDetail);
+    body=envelope*(.68+.32*pockets);
+    field=.34+.48*billow+.18*cloudDetail;
+    structure=smoothstep(.25,.76,billow);
+    wisps=pow(max(0.0,edgeNoise-.52),2.0)*(.22+spread*.12);
   }
   float xNorm=p.x/(aspect*.5);
-  float rightSource=smoothstep(.30,.96,xNorm)*exp(-pow((uv.y-.52)/.25,2.0))*.85;
+  float rightSource=smoothstep(.12,.98,xNorm)
+      *exp(-pow((uv.y-.52)/.38,2.0))*.62;
   float source=style>11.5?rightSource:exp(-pow(p.x/.22,2.))*smoothstep(.01,.2,rise);
   float density=body*smoothstep(.16,.58,field)*smoothstep(0.,.1,rise);
   density=clamp(density*(.58+structure*.38)+wisps+source*.12,0.,.82);
