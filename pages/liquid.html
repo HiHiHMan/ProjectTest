@@ -518,7 +518,7 @@ void main(){
     float pearlSheen=.82+.18*(.5+.5*sin(drift*1.6+markWarp*5.0+warpFine*3.0));
     liquid=mix(liquid,vec3(.91,.96,1.0),whiteMesh*meshFade*pearlSheen*.105);
   }
-  float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
+  // Keep the water boundary soft; do not draw a bright outline along its edge.
   vec3 distant=vec3(.12,.34,.39);
   color=mix(distant,liquid,water);
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
@@ -529,7 +529,7 @@ void main(){
   color=mix(color,roseWashColor,roseWaveWash);
   color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
   color+=horizonLight*skyReflection*.32*(1.0-roseBeachReveal);
-  alpha=max(max(water*.98,horizonLight*.9),roseBeachReveal);
+  alpha=max(water*.98,roseBeachReveal);
  }else{
   // Twelve smoke structures share one monochrome palette; geometry drives each variation.
   float style=floor(mod(uStyle,13.0));
@@ -637,11 +637,9 @@ void main(){
   color=mix(smokeBase,smokeLight,shade)*(.72+detail*.32);
   alpha=density*.84;
  }
- // Keep liquid canvases free of the dark edge vignette; retain it only for smoke.
- if(uMode>.5){
-   float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
-   color*=.78+.22*smoothstep(0.,.15,edge);
- }
+ // Soft vignette and rounded card silhouette.
+ float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+ color*=.78+.22*smoothstep(0.,.15,edge);
  // Match the card's 14px top corner radius in physical pixels.
  float radiusPx=13.0*min(uResolution.y/180.0,1.35);
  float cornerMask=1.0;
