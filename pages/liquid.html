@@ -45,7 +45,7 @@ const studies=[
 ["Emerald Tide","#10b981 #a3e635 #064e3b","liquid","Concentric Ripples"],
 ["Solar Melt","#f97316 #facc15 #dc2626","liquid","Molten Waves"],
 ["Arctic Silk","#67e8f9 #3b82f6 #e0f2fe","liquid","Silk Striation"],
-["Rose Quartz","#fb7185 #f9a8d4 #7c3aed","liquid","Pearlescent Layers"],
+["Rose Quartz","#AEFBF9 #8CDED9 #0BB8BF #079DAE #01788C #015579","liquid","Pearlescent Layers"],
 ["Lagoon Drift","#2dd4bf #0ea5e9 #164e63","liquid","Fluid Cells"],
 ["Molten Gold","#fbbf24 #ea580c #78350f","liquid","Metallic Flow"],
 ["Opal Veil","#a5f3fc #c4b5fd #f0abfc","liquid","Opal Interference"],
@@ -291,8 +291,13 @@ void main(){
     vec3 wetSand=vec3(.76,.61,.39)+sandShade;
     vec3 paleSand=vec3(.96,.84,.62)+sandShade;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
-    // Match the collection's natural turquoise-to-deep-blue water palette.
-    vec3 clearWater=mix(vec3(.08,.70,.78),vec3(.025,.31,.56),smoothstep(.05,.9,depth));
+    // Six user-selected turquoise shades, transitioning from luminous shallows to deep water.
+    vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
+    clearWater=mix(clearWater,vec3(.549,.871,.851),smoothstep(.00,.20,depth)); // #8CDED9
+    clearWater=mix(clearWater,vec3(.043,.722,.749),smoothstep(.18,.40,depth)); // #0BB8BF
+    clearWater=mix(clearWater,vec3(.027,.616,.682),smoothstep(.38,.60,depth)); // #079DAE
+    clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,depth)); // #01788C
+    clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,depth)); // #015579
     // Sand is visible only in the shallow shoreline; it fades beneath deeper water.
     float sandVisibility=1.0-smoothstep(.16,.58,depth);
     float waterCover=mix(.28,1.0,smoothstep(.08,.58,depth));
@@ -343,11 +348,11 @@ void main(){
     float roseThreadFade=smoothstep(.27,.70,fbm(roseSurfaceQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2)));
     float roseReflection=.78+.22*(.5+.5*sin(t*1.35+roseSurfaceWarp*6.0+roseSurfaceFine*3.0));
     // Soft continuous threads and wave crests; no isolated dots or sharp crossing sparkles.
-    liquid=mix(liquid,vec3(.32,.96,1.0),roseThread*roseThreadFade*roseReflection*.19);
-    liquid+=vec3(.18,.72,.92)*(roseWaveCrest*.16+pow(max(0.0,roseFlowPattern),3.0)*.045);
+    liquid=mix(liquid,vec3(.686,.984,.976),roseThread*roseThreadFade*roseReflection*.19);
+    liquid+=vec3(.549,.871,.851)*(roseWaveCrest*.16+pow(max(0.0,roseFlowPattern),3.0)*.045);
     liquid+=vec3(.94,1.0,.98)*(roseWaveCrest*.075*roseReflection);
     // Keep surface reflections broad and subdued so the seabed remains visible.
-    liquid+=vec3(.34,.82,.91)*(broadReflection*.075+highlight*.022);
+    liquid+=vec3(.549,.871,.851)*(broadReflection*.075+highlight*.022);
   }
 
   if(glassStudy>.5){
