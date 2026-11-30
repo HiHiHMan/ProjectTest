@@ -330,7 +330,7 @@ void main(){
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
-    float waterCover=.96*smoothstep(movingFront-.11,movingFront+.06,depth);
+    float waterCover=.96*smoothstep(movingFront-.025,movingFront+.025,depth);
 
     // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
     vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
