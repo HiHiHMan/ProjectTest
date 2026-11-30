@@ -309,6 +309,13 @@ void main(){
       +(coastNoise-.5)*.050
       +(coastDetail-.5)*.018;
 
+    // One shared wave front drives both the foam and the shallow-water movement.
+    float frontWarp=fbm(vec2(uv.x*13.0+drift*.085,depth*13.0-drift*.14));
+    float wavePulse=.5+.5*sin(t*2.1+uv.x*2.6+coastNoise*2.2);
+    float waveRunup=.025+.095*pow(wavePulse,1.25);
+    float movingFront=shoreLine-waveRunup+(frontWarp-.5)*.030
+      +sin(uv.x*27.0+drift*.42)*.0045;
+
     // Reveal a dry beach below the wash line; this region is sand, not a translucent water layer.
     float shoreY=horizon+shoreLine*(1.0-horizon);
     float beachEdge=shoreY+(coastDetail-.5)*.004;
@@ -323,15 +330,16 @@ void main(){
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
-    float waterCover=.96*smoothstep(shoreLine-.11,shoreLine+.06,depth);
+    float waterCover=.96*smoothstep(movingFront-.11,movingFront+.06,depth);
 
     // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
     vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
-    clearWater=mix(clearWater,vec3(.549,.871,.851),smoothstep(.00,.20,depth)); // #8CDED9
-    clearWater=mix(clearWater,vec3(.043,.722,.749),smoothstep(.18,.40,depth)); // #0BB8BF
-    clearWater=mix(clearWater,vec3(.027,.616,.682),smoothstep(.38,.60,depth)); // #079DAE
-    clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,depth)); // #01788C
-    clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,depth)); // #015579
+    float waterDepth=clamp(depth+(shoreLine-movingFront)*.42,0.0,1.0);
+    clearWater=mix(clearWater,vec3(.549,.871,.851),smoothstep(.00,.20,waterDepth)); // #8CDED9
+    clearWater=mix(clearWater,vec3(.043,.722,.749),smoothstep(.18,.40,waterDepth)); // #0BB8BF
+    clearWater=mix(clearWater,vec3(.027,.616,.682),smoothstep(.38,.60,waterDepth)); // #079DAE
+    clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,waterDepth)); // #01788C
+    clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,waterDepth)); // #015579
     liquid=mix(sandColor,clearWater,waterCover);
 
     // A thin sheet of shallow turquoise water will wash over the dry beach during each surge.
@@ -363,26 +371,8 @@ void main(){
       liquid=mix(liquid,vec3(.99,.94,.84),shellLip*.48*sandVisibility);
     }
 
-    // A warped shoreline distance lets the foam follow the diagonal coast instead of forming a straight stripe.
-    float frontWarp=fbm(vec2(uv.x*13.0+drift*.085,depth*13.0-drift*.14));
-    // Each swell advances onto the beach, pauses, then retreats; neighboring sections vary slightly.
-    float wavePulse=.5+.5*sin(t*2.1+uv.x*2.6+coastNoise*2.2);
-    float waveRunup=.025+.095*pow(wavePulse,1.25);
-    float movingFront=shoreLine-waveRunup+(frontWarp-.5)*.030
-      +sin(uv.x*27.0+drift*.42)*.0045;
+    // The foam and water sheet share this moving edge.
     float shoreDelta=depth-movingFront;
-
-    // Water movement is driven by the exact same advancing front as the foam.
-    // Broad, curved bands travel with the wash as it advances and retreats.
-    float followPhase=shoreDelta*31.0
-      +sin(uv.x*5.2+drift*.12)*1.15
-      +sin(uv.x*11.0-drift*.16)*.38;
-    float followWave=sin(followPhase);
-    float followCrest=smoothstep(.08,.88,followWave);
-    float followTrough=smoothstep(-.88,-.08,followWave);
-    vec3 followingWater=liquid*(.91+.17*followCrest);
-    followingWater=mix(followingWater,liquid*.86,followTrough*.34);
-    liquid=mix(liquid,followingWater,waterCover*.76);
 
     // Water film occupies the strip between the advancing edge and the normal shoreline.
     float waterSheet=smoothstep(movingFront-.012,movingFront+.014,depth)
