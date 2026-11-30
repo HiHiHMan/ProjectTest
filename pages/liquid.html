@@ -34,8 +34,8 @@ footer{text-align:center;color:#687184;font-size:10px;margin-top:30px}
 <body>
 <main class="page">
 <div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–24</span></div>
-<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-four material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Every study shares one restrained monochrome palette so surface structure—not color—defines each variation.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>SHARED MONOCHROME PALETTE</span><span>REALTIME WEBGL 2</span></div></header>
-<div class="section-head"><strong>VISUAL COLLECTION</strong><small>TEXTURE VARIATIONS · SHARED MONOCHROME PALETTE</small></div>
+<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-four material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Liquid uses natural water tones with depth, reflected sky and directional sunlight; smoke keeps its own restrained palette. Surface structure remains the focus.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>NATURAL WATER LIGHTING</span><span>REALTIME WEBGL 2</span></div></header>
+<div class="section-head"><strong>VISUAL COLLECTION</strong><small>TEXTURE · DEPTH · REFLECTION · LIGHT</small></div>
 <nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>24</i></button><button data-filter="liquid">Liquid <i>12</i></button><button data-filter="smoke">Smoke <i>12</i></button></nav>
 <section class="liquid-grid" id="liquid-grid" aria-label="Liquid effects"></section>
 <footer>ProjectTest · Liquid & Smoke visual experiments</footer>
@@ -203,17 +203,42 @@ void main(){
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
   }
-  vec3 base=vec3(.055,.105,.125);
-  vec3 light=vec3(.66,.79,.81);
+  // Natural water palette: shallow turquoise, deep blue-green, and cool reflected sky.
+  vec3 shallow=vec3(.12,.48,.49);
+  vec3 midWater=vec3(.025,.20,.29);
+  vec3 deepWater=vec3(.008,.055,.105);
+  vec3 skyReflection=vec3(.48,.70,.72);
+  vec3 sunReflection=vec3(.92,.96,.91);
+  float depthMix=smoothstep(.04,.96,depth);
+  vec3 depthColor=mix(shallow,deepWater,depthMix);
+  depthColor=mix(depthColor,midWater,smoothstep(.12,.58,depth)*(1.0-smoothstep(.58,.98,depth))*.72);
+
   float textureValue=clamp(.30+structure*.46+shade+fine*.10,0.0,1.0);
-  vec3 liquid=mix(base,light,textureValue);
-  liquid+=light*highlight*.42;
+  float surfaceHeight=structure*.65+shade*.35+n*.12;
+  vec3 normal=normalize(vec3(-dFdx(surfaceHeight)*2.4,-dFdy(surfaceHeight)*2.0,.72));
+  vec3 sunDir=normalize(vec3(-.48,.62,.62));
+  vec3 viewDir=vec3(0.0,0.0,1.0);
+  vec3 halfDir=normalize(sunDir+viewDir);
+  float diffuse=max(dot(normal,sunDir),0.0);
+  float specular=pow(max(dot(normal,halfDir),0.0),72.0);
+  float broadReflection=pow(max(dot(normal,halfDir),0.0),13.0)*.22;
+  float fresnel=pow(1.0-max(dot(normal,viewDir),0.0),4.0);
+
+  vec3 liquid=mix(deepWater,shallow,1.0-depthMix);
+  liquid=mix(liquid,skyReflection,fresnel*.42);
+  liquid*=.62+diffuse*.48;
+  liquid+=skyReflection*(highlight*.13+broadReflection*.20);
+  liquid+=sunReflection*(specular*.78+highlight*.12);
+  float caustic=pow(max(0.0,sin(q.x*17.0+fine*8.0)*sin(q.y*19.0-n*5.0)),7.0);
+  liquid+=vec3(.20,.48,.47)*caustic*(.08+.18*(1.0-depthMix));
+  float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
+  liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18);
+
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
-  vec3 distant=base*.72;
+  vec3 distant=vec3(.12,.34,.39);
   color=mix(distant,liquid,water);
-  color+=horizonLight*light*.24;
+  color+=horizonLight*skyReflection*.32;
   alpha=max(water*.98,horizonLight*.9);
-  color*=.92+.08*smoothstep(0.0,1.0,depth);
  }else{
   // Twelve smoke structures share one monochrome palette; geometry drives each variation.
   float style=floor(mod(uStyle,12.0));
