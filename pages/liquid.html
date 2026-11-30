@@ -213,22 +213,24 @@ void main(){
 
   float textureValue=clamp(.30+structure*.46+shade+fine*.10,0.0,1.0);
   float surfaceHeight=structure*.65+shade*.35+n*.12;
-  vec3 normal=normalize(vec3(-dFdx(surfaceHeight)*2.4,-dFdy(surfaceHeight)*2.0,.72));
+  // Softer normals prevent high-frequency facets from breaking reflections into pixel-like dots.
+  vec3 normal=normalize(vec3(-dFdx(surfaceHeight)*1.25,-dFdy(surfaceHeight)*1.15,1.0));
   vec3 sunDir=normalize(vec3(-.48,.62,.62));
   vec3 viewDir=vec3(0.0,0.0,1.0);
   vec3 halfDir=normalize(sunDir+viewDir);
   float diffuse=max(dot(normal,sunDir),0.0);
-  float specular=pow(max(dot(normal,halfDir),0.0),72.0);
-  float broadReflection=pow(max(dot(normal,halfDir),0.0),13.0)*.22;
+  float specular=pow(max(dot(normal,halfDir),0.0),26.0);
+  float broadReflection=pow(max(dot(normal,halfDir),0.0),7.0)*.16;
   float fresnel=pow(1.0-max(dot(normal,viewDir),0.0),4.0);
 
   vec3 liquid=mix(deepWater,shallow,1.0-depthMix);
   liquid=mix(liquid,skyReflection,fresnel*.42);
   liquid*=.62+diffuse*.48;
-  liquid+=skyReflection*(highlight*.13+broadReflection*.20);
-  liquid+=sunReflection*(specular*.78+highlight*.12);
-  float caustic=pow(max(0.0,sin(q.x*17.0+fine*8.0)*sin(q.y*19.0-n*5.0)),7.0);
-  liquid+=vec3(.20,.48,.47)*caustic*(.08+.18*(1.0-depthMix));
+  liquid+=skyReflection*(highlight*.075+broadReflection*.24);
+  liquid+=sunReflection*(specular*.34+highlight*.055);
+  // Low-frequency, softly blended caustics; avoid isolated square/pixel-like glints.
+  float caustic=pow(max(0.0,sin(q.x*9.0+fine*2.0)*sin(q.y*10.0-n*2.0)),2.2);
+  liquid+=vec3(.20,.48,.47)*caustic*(.035+.065*(1.0-depthMix));
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18);
 
