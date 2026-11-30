@@ -143,22 +143,27 @@ void main(){
     highlight=pow(abs(braid),8.0)*smoothstep(.25,.9,braid);
     shade=(a+b)*.08;
   }else if(style<4.5){
-    // 05 — Rose Quartz: flowing, curved water-wave bands with soft raised crests.
-    vec2 roseQ=q+flow*.22+vec2(drift*.018,-drift*.028);
-    float roseWarp=fbm(roseQ*vec2(2.2,3.0)+vec2(drift*.08,-drift*.11));
-    float roseFine=fbm(roseQ*vec2(4.8,6.2)+vec2(-drift*.12,drift*.15));
-    float wavePhase=roseQ.y*13.0
-      +sin(roseQ.x*4.2+roseWarp*3.8-drift*.18)*1.55
-      +sin(roseQ.x*1.7-roseQ.y*2.0+drift*.12)*.48
-      -drift*.52;
-    float crossWave=sin(roseQ.y*6.0-roseQ.x*2.0+roseFine*2.0+drift*.24);
-    float waterWave=sin(wavePhase);
-    float waveRidge=1.0-smoothstep(.08,.52,abs(waterWave));
-    float waveShoulder=1.0-smoothstep(.28,.95,abs(waterWave));
-    float waveShape=waterWave*.78+crossWave*.22;
-    structure=.5+.5*waveShape;
-    highlight=waveRidge*.12+waveShoulder*.018;
-    shade=waveShape*.24+(roseWarp-.5)*.055;
+    // 05 — Rose Quartz: the same organic, softly warped flowing mesh as Blue Flame.
+    vec2 roseQ=q+flow*.56+vec2(drift*.035,-drift*.055);
+    float roseWarp=fbm(flameQ*vec2(2.7,3.6)+vec2(drift*.12,-drift*.17));
+    float roseFine=fbm(flameQ*vec2(6.1,5.2)+vec2(-drift*.2,drift*.16));
+    float meshPhaseX=flameQ.x*10.2
+      +sin(flameQ.y*3.6+flameWarp*5.2-drift*.3)*1.72
+      +sin(flameQ.x*1.55+warpFine*2.1+drift*.2)*.52;
+    float meshPhaseY=flameQ.y*9.4
+      +sin(flameQ.x*3.25-flameWarp*4.8+drift*.27)*1.58
+      +sin(flameQ.y*1.45+warpFine*2.0-drift*.18)*.46;
+    float lineDistX=abs(sin(meshPhaseX));
+    float lineDistY=abs(sin(meshPhaseY));
+    float meshLineX=1.0-smoothstep(.035,.205,lineDistX);
+    float meshLineY=1.0-smoothstep(.035,.205,lineDistY);
+    float mesh=max(meshLineX,meshLineY);
+    float roseField=fbm(flameQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2));
+    float roseBody=.5+.5*sin(meshPhaseX*.2+meshPhaseY*.19+meshField*4.4-drift*.42);
+    structure=.38+.62*flameBody;
+    // Keep intersections as continuous crossings, never brighter pinpoints.
+    highlight=mesh*.038;
+    shade=(flameBody-.5)*.23+(meshField-.5)*.13;
   }else if(style<5.5){
     // 06 — long silky streamlines swept diagonally across the surface
     float line=sin(q.y*28.0+q.x*8.0+n*8.0-drift*2.2);
