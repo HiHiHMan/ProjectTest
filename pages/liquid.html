@@ -327,7 +327,7 @@ void main(){
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
     float inlandFromShore=max(0.0,beachEdge-uv.y);
     roseWetSandMask=(1.0-smoothstep(.055,.34,inlandFromShore))*roseBeachReveal;
-    roseWetSandColor=vec3(.70,.52,.36)+(sandGrain-.5)*.025;
+    roseWetSandColor=vec3(.88,.75,.59)+(sandGrain-.5)*.018;
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
@@ -524,7 +524,7 @@ void main(){
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
   color=mix(color,roseDrySandColor,roseBeachReveal);
   // Damp sand is darker and warmer than dry sand, with a soft irregular transition.
-  color=mix(color,roseWetSandColor,roseWetSandMask*.92);
+  color=mix(color,roseWetSandColor,roseWetSandMask*.42);
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
   color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
