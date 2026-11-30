@@ -253,12 +253,13 @@ void main(){
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
   }
-  // Natural water palette: shallow turquoise, deep blue-green, and cool reflected sky.
-  vec3 shallow=vec3(.12,.48,.49);
-  vec3 midWater=vec3(.025,.20,.29);
-  vec3 deepWater=vec3(.008,.055,.105);
-  vec3 skyReflection=vec3(.48,.70,.72);
-  vec3 sunReflection=vec3(.92,.96,.91);
+  // Shared Rose Quartz palette: mint-lit turquoise shallows to deep blue-green.
+  // Apply the fifth card's water tones consistently across every liquid study.
+  vec3 shallow=vec3(.0431,.7216,.7490);       // #0BB8BF
+  vec3 midWater=vec3(.0275,.6157,.6824);      // #079DAE
+  vec3 deepWater=vec3(.0039,.3333,.4745);     // #015579
+  vec3 skyReflection=vec3(.5490,.8706,.8510); // #8CDED9
+  vec3 sunReflection=vec3(.6824,.9843,.9765);// #AEFBF9
   float depthMix=smoothstep(.04,.96,depth);
   vec3 depthColor=mix(shallow,deepWater,depthMix);
   depthColor=mix(depthColor,midWater,smoothstep(.12,.58,depth)*(1.0-smoothstep(.58,.98,depth))*.72);
@@ -285,9 +286,9 @@ void main(){
   // Retain the normal specular response for other studies; Glacier gets focused glints below.
   liquid+=sunReflection*(specular*.34+highlight*.055)*(1.0-glassStudy*.88);
   float caustic=pow(max(0.0,sin(q.x*9.0+fine*2.0)*sin(q.y*10.0-n*2.0)),2.2);
-  liquid+=vec3(.20,.48,.47)*caustic*(.035+.065*(1.0-depthMix))*(1.0-glassStudy*.92);
+  liquid+=vec3(.0275,.6157,.6824)*caustic*(.035+.065*(1.0-depthMix))*(1.0-glassStudy*.92);
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
-  liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
+  liquid=mix(liquid,vec3(.80,.94,.91),crestFoam*.18*(1.0-glassStudy));
   float roseBeachReveal=0.0;
   float roseWetSandMask=0.0;
   float roseWaveWash=0.0;
