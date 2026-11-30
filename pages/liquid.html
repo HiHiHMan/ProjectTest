@@ -519,8 +519,8 @@ void main(){
     float pearlSheen=.82+.18*(.5+.5*sin(drift*1.6+markWarp*5.0+warpFine*3.0));
     liquid=mix(liquid,vec3(.91,.96,1.0),whiteMesh*meshFade*pearlSheen*.105);
   }
-  vec3 distant=vec3(.12,.34,.39);
-  color=mix(distant,liquid,water);
+  // Keep the area above the water fully transparent; only the liquid fades in.
+  color=liquid;
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
   color=mix(color,roseDrySandColor,roseBeachReveal);
   // Damp sand is darker and warmer than dry sand, with a soft irregular transition.
