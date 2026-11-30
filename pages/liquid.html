@@ -396,9 +396,8 @@ void main(){
     float lace=clamp(laceContours*.66+laceBranches*.34,0.0,1.0);
     lace*=foamEnvelope*smoothstep(.29,.66,foamPocket);
 
-    // A soft, irregular outer lip catches the light as the wave rolls forward.
-    float foamLip=1.0-smoothstep(.004,.020,abs(shoreDelta-(.012+sin(uv.x*34.0-drift*.72)*.006)));
-    foamLip*=smoothstep(.22,.62,foamBodyNoise);
+    // Omit the narrow continuous foam lip; keep only broad, broken foam masses and lace texture.
+    float foamLip=0.0;
 
     // Thin retreating washes leave curved foam traces on the wet sand.
     float washA=1.0-smoothstep(.004,.019,abs(shoreDelta+(.047+sin(uv.x*31.0+drift*.68)*.010)));
