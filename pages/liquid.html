@@ -281,14 +281,16 @@ void main(){
     vec3 paleSand=vec3(.84,.75,.59)+sandShade;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
     // Match the collection's natural turquoise-to-deep-blue water palette.
-    vec3 clearWater= mix(vec3(.12,.48,.49),vec3(.025,.20,.29),smoothstep(.05,.9,depth));
-    float shallowTint=.58+.10*depth;
-    liquid=mix(sandColor,clearWater,shallowTint);
-    // Soft caustic ribbons refract sunlight onto the sandy bottom.
+    vec3 clearWater=mix(vec3(.12,.48,.49),vec3(.025,.20,.29),smoothstep(.05,.9,depth));
+    // Sand is visible only in the shallow shoreline; it fades beneath deeper water.
+    float sandVisibility=1.0-smoothstep(.16,.58,depth);
+    float waterCover=mix(.28,1.0,smoothstep(.08,.58,depth));
+    liquid=mix(sandColor,clearWater,waterCover);
+    // Sun caustics remain on the shallow seabed and fade with the sand.
     float causticA=sin(seabedQ.x*11.0+seabedQ.y*7.0+n*3.0-drift*.45);
     float causticB=sin(seabedQ.y*13.0-seabedQ.x*4.0+fine*2.0+drift*.32);
     float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
-    liquid+=vec3(.25,.25,.16)*sandCaustic*.10;
+    liquid+=vec3(.25,.25,.16)*sandCaustic*.10*sandVisibility;
     // Three naturally scattered small shells, with soft rims and fine radial grooves.
     vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
     for(int i=0;i<3;i++){
@@ -303,10 +305,10 @@ void main(){
       float shellCenter=1.0-smoothstep(.12,.72,shellShape);
       vec3 shellBase=mix(vec3(.72,.54,.36),vec3(.96,.87,.70),shellRibs*.42+shellCenter*.24);
       float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.12;
-      liquid=mix(liquid,liquid*.78,shellShadow);
-      liquid=mix(liquid,shellBase,shellEdge*.94);
+      liquid=mix(liquid,liquid*.78,shellShadow*sandVisibility);
+      liquid=mix(liquid,shellBase,shellEdge*.94*sandVisibility);
       float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
-      liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65);
+      liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65*sandVisibility);
     }
     // Keep surface reflections broad and subdued so the seabed remains visible.
     liquid+=vec3(.48,.70,.72)*(broadReflection*.055+highlight*.014);
