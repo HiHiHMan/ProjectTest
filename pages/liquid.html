@@ -321,6 +321,31 @@ void main(){
       float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
       liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65*sandVisibility);
     }
+    // Rose Quartz: combine Blue Flame's flowing mesh with Glacier Glass's layered wave reflections.
+    vec2 roseSurfaceQ=q+flow*.58+vec2(drift*.04,-drift*.06);
+    float roseSurfaceWarp=fbm(roseSurfaceQ*vec2(2.7,3.6)+vec2(drift*.12,-drift*.17));
+    float roseSurfaceFine=fbm(roseSurfaceQ*vec2(6.1,5.2)+flow*.35+vec2(-drift*.2,drift*.16));
+    float roseMeshX=roseSurfaceQ.x*10.2
+      +sin(roseSurfaceQ.y*3.6+roseSurfaceWarp*5.2-drift*.3)*1.72
+      +sin(roseSurfaceQ.x*1.55+roseSurfaceFine*2.1+drift*.2)*.52;
+    float roseMeshY=roseSurfaceQ.y*9.4
+      +sin(roseSurfaceQ.x*3.25-roseSurfaceWarp*4.8+drift*.27)*1.58
+      +sin(roseSurfaceQ.y*1.45+roseSurfaceFine*2.0-drift*.18)*.46;
+    float roseThread=max(
+      1.0-smoothstep(.045,.22,abs(sin(roseMeshX))),
+      1.0-smoothstep(.045,.22,abs(sin(roseMeshY)))
+    );
+    float roseWaveA=sin(roseSurfaceQ.y*8.5+roseSurfaceQ.x*2.2+roseSurfaceWarp*3.8-drift*.62);
+    float roseWaveB=sin(roseSurfaceQ.x*6.4-roseSurfaceQ.y*4.8+roseSurfaceWarp*4.6+drift*.42);
+    float roseWaveFine=sin(roseSurfaceQ.y*24.0+roseSurfaceQ.x*7.0+roseSurfaceFine*5.2-drift*1.05);
+    float roseFlowPattern=roseWaveA*.48+roseWaveB*.32+roseWaveFine*.20;
+    float roseWaveCrest=pow(max(0.0,roseFlowPattern),7.0);
+    float roseThreadFade=smoothstep(.27,.70,fbm(roseSurfaceQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2)));
+    float roseReflection=.78+.22*(.5+.5*sin(t*1.35+roseSurfaceWarp*6.0+roseSurfaceFine*3.0));
+    // Soft continuous threads and wave crests; no isolated dots or sharp crossing sparkles.
+    liquid=mix(liquid,vec3(.68,.88,.87),roseThread*roseThreadFade*roseReflection*.115);
+    liquid+=vec3(.48,.70,.72)*(roseWaveCrest*.105+pow(max(0.0,roseFlowPattern),3.0)*.025);
+    liquid+=vec3(.92,.96,.91)*(roseWaveCrest*.045*roseReflection);
     // Keep surface reflections broad and subdued so the seabed remains visible.
     liquid+=vec3(.48,.70,.72)*(broadReflection*.055+highlight*.014);
   }
