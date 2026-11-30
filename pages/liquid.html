@@ -531,6 +531,10 @@ void main(){
   color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
   // Alpha follows the same broad fade, with no separate horizon outline.
   alpha=max(water*.98,roseBeachReveal);
+  // Lagoon Drift: let the darkest deep-water region fade toward transparency.
+  if(style>4.5&&style<5.5){
+    alpha=water*(1.0-.88*smoothstep(.22,.92,depth));
+  }
  }else{
   // Twelve smoke structures share one monochrome palette; geometry drives each variation.
   float style=floor(mod(uStyle,13.0));
