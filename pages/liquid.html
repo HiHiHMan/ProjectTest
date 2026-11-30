@@ -528,7 +528,7 @@ void main(){
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
   color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
-  color+=horizonLight*skyReflection*.32*(1.0-roseBeachReveal);
+  // Removed the bright horizon edge-light; keep the soft alpha transition intact.
   alpha=max(max(water*.98,horizonLight*.9),roseBeachReveal);
  }else{
   // Twelve smoke structures share one monochrome palette; geometry drives each variation.
