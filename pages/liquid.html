@@ -637,9 +637,11 @@ void main(){
   color=mix(smokeBase,smokeLight,shade)*(.72+detail*.32);
   alpha=density*.84;
  }
- // Soft vignette and rounded card silhouette.
- float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
- color*=.78+.22*smoothstep(0.,.15,edge);
+ // Keep liquid canvases free of the dark edge vignette; retain it only for smoke.
+ if(uMode>.5){
+   float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+   color*=.78+.22*smoothstep(0.,.15,edge);
+ }
  // Match the card's 14px top corner radius in physical pixels.
  float radiusPx=13.0*min(uResolution.y/180.0,1.35);
  float cornerMask=1.0;
