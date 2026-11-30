@@ -143,12 +143,17 @@ void main(){
     highlight=pow(abs(braid),8.0)*smoothstep(.25,.9,braid);
     shade=(a+b)*.08;
   }else if(style<4.5){
-    // 05 — rounded cellular / oil-slick pools
-    float cells=fbm(q*vec2(5.5,7.0)+flow*.9);
-    float edge=abs(cells-.5);
-    structure=1.0-smoothstep(.035,.16,edge);
-    highlight=pow(1.0-smoothstep(.015,.07,edge),3.0);
-    shade=(cells-.5)*.5;
+    // 05 — Rose Quartz: broad pearlescent layers folding into soft mineral bands.
+    vec2 roseQ=q+flow*.34+vec2(drift*.025,-drift*.035);
+    float roseWarp=fbm(roseQ*vec2(2.8,3.8)+vec2(drift*.10,-drift*.14));
+    float roseFine=fbm(roseQ*vec2(5.6,7.2)+vec2(-drift*.17,drift*.20));
+    float roseBand=sin(roseQ.x*7.0+roseQ.y*3.1+roseWarp*5.4+sin(roseQ.y*4.0-drift*.22)*1.5-drift*.42);
+    float roseFold=sin(roseQ.y*5.4-roseQ.x*2.2+roseFine*3.8+drift*.30);
+    float roseLayer=.5+.5*(roseBand*.72+roseFold*.28);
+    float roseRidge=1.0-smoothstep(.10,.48,abs(roseBand));
+    structure=.5+.5*roseLayer;
+    highlight=roseRidge*.16;
+    shade=(roseLayer-.5)*.30+(roseWarp-.5)*.10;
   }else if(style<5.5){
     // 06 — long silky streamlines swept diagonally across the surface
     float line=sin(q.y*28.0+q.x*8.0+n*8.0-drift*2.2);
@@ -265,6 +270,30 @@ void main(){
   liquid+=vec3(.20,.48,.47)*caustic*(.035+.065*(1.0-depthMix))*(1.0-glassStudy*.92);
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
+  float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
+  if(roseStudy>.5){
+    // Soft nacreous color separation follows the mineral folds, not isolated sparkles.
+    vec2 nacreQ=q+flow*.34+vec2(drift*.025,-drift*.035);
+    float nacreWarp=fbm(nacreQ*vec2(2.8,3.8)+vec2(drift*.10,-drift*.14));
+    float nacreFine=fbm(nacreQ*vec2(5.6,7.2)+vec2(-drift*.17,drift*.20));
+    float nacreBand=.5+.5*sin(nacreQ.x*7.0+nacreQ.y*3.1+nacreWarp*5.4+sin(nacreQ.y*4.0-drift*.22)*1.5-drift*.42);
+    float nacreFold=.5+.5*sin(nacreQ.y*5.4-nacreQ.x*2.2+nacreFine*3.8+drift*.30);
+    float nacreFlow=nacreBand*.68+nacreFold*.32;
+    vec3 roseShadow=vec3(.25,.105,.29);
+    vec3 rosePink=vec3(.78,.36,.53);
+    vec3 rosePearl=vec3(1.0,.79,.84);
+    vec3 roseLavender=vec3(.58,.48,.78);
+    vec3 roseBase=mix(roseShadow,rosePink,smoothstep(.08,.86,nacreFlow));
+    roseBase=mix(roseBase,roseLavender,smoothstep(.48,.92,nacreFold)*.42);
+    float pearlWash=smoothstep(.48,.88,nacreBand)*(.16+.12*nacreWarp);
+    liquid=mix(liquid,roseBase,.90);
+    liquid=mix(liquid,rosePearl,pearlWash);
+    float softRidge=pow(max(0.0,nacreFlow-.48),2.0)*.12;
+    float nacreSheen=.72+.28*(.5+.5*sin(drift*.8+nacreWarp*4.0+nacreFine*2.5));
+    liquid+=rosePearl*(softRidge*nacreSheen);
+    liquid*=.91+.09*diffuse;
+  }
+
   if(glassStudy>.5){
     // Wave-facing highlights softly brighten the raised crests and preserve dark troughs.
     vec3 glassNormal=normalize(vec3(-dFdx(surfaceHeight)*1.45,-dFdy(surfaceHeight)*1.35,1.0));
