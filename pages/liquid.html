@@ -457,9 +457,9 @@ void main(){
     float lace=clamp(cellNet*.78+bubbleRim*.42,0.0,1.0);
     lace*=foamEnvelope*smoothstep(.24,.58,foamPocket);
 
-    // A soft, irregular outer lip catches the light as the wave rolls forward.
-    float foamLip=1.0-smoothstep(.004,.020,abs(shoreDelta-(.012+sin(uv.x*34.0-drift*.72)*.006)));
-    foamLip*=smoothstep(.22,.62,foamBodyNoise);
+    // Break up the thin outer foam lip so it cannot read as a straight white shoreline stripe.
+    float foamLip=1.0-smoothstep(.006,.026,abs(shoreDelta-(.012+sin(uv.x*34.0-drift*.72)*.006)));
+    foamLip*=smoothstep(.34,.72,foamBodyNoise)*smoothstep(.28,.68,coastNoise);
 
     // Thin retreating washes leave curved foam traces on the wet sand.
     float washA=1.0-smoothstep(.004,.019,abs(shoreDelta+(.047+sin(uv.x*31.0+drift*.68)*.010)));
@@ -468,7 +468,7 @@ void main(){
     float backwash=(washA*.72+washB*.42)*smoothstep(.34,.68,washNoise);
     backwash*=1.0-smoothstep(.105,.16,-shoreDelta);
 
-    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.42+backwash*.34,0.0,1.0);
+    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.16+backwash*.20,0.0,1.0);
     float foamShade=clamp(.34+lace*.24+foamLip*.28+foamBodyNoise*.18,0.0,1.0);
     vec3 seaFoam=mix(vec3(.67,.87,.86),vec3(.97,1.0,.98),foamShade);
     float foamLimit=1.0-smoothstep(movingFront+.18,movingFront+.34,depth);
