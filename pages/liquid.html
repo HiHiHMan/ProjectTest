@@ -34,7 +34,7 @@ footer{text-align:center;color:#687184;font-size:10px;margin-top:30px}
 <body>
 <main class="page">
 <div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–24</span></div>
-<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">A side-on study of liquid surfaces and rising smoke. See the waterline, depth, ripples and foam from the side, alongside layered vapor that curls upward from its source.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>SIDE VIEW</span><span>REALTIME WEBGL 2</span></div></header>
+<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">An elevated top-side view across a liquid surface, paired with a side view of rising smoke. See the water plane recede toward a distant edge with perspective ripples and reflected highlights.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>LIQUID: TOP-SIDE VIEW</span><span>REALTIME WEBGL 2</span></div></header>
 <div class="section-head"><strong>VISUAL COLLECTION</strong><small>SIDE-ON LIQUID × RISING SMOKE</small></div>
 <nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>24</i></button><button data-filter="liquid">Liquid <i>12</i></button><button data-filter="smoke">Smoke <i>12</i></button></nav>
 <section class="liquid-grid" id="liquid-grid" aria-label="Liquid effects"></section>
@@ -96,33 +96,39 @@ void main(){
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
  if(uMode<.5){
-  // Side-on liquid cross-section: a readable horizontal surface with depth and moving ripples.
-  float x=p.x;
-  float wave=0.43+0.035*sin(x*5.2-t*1.1)+0.018*sin(x*11.0+t*.8)+0.009*sin(x*21.0-t*1.7);
-  float surfaceNoise=fbm(vec2(x*3.2-t*.22,uv.y*5.0));
-  wave+=(surfaceNoise-.5)*.035;
-  float depth=wave-uv.y;
-  float inside=smoothstep(-.006,.012,depth);
-  float crest=exp(-pow((uv.y-wave)/.012,2.));
-  float foam=pow(max(0.,sin(x*19.+fbm(vec2(x*5.,t*.3))*7.+t*2.)),14.)*exp(-abs(uv.y-wave)*55.);
-  float ripple=sin((depth*34.+fbm(vec2(x*4.-t*.25,uv.y*8.))*2.)*6.283);
-  float caustic=pow(max(0.,sin(x*22.+uv.y*18.+fbm(vec2(x*6.,uv.y*9.-t*.35))*8.)),12.);
-  float striation=fbm(vec2(x*12.-t*.65,uv.y*3.5+sin(x*3.-t)*.08));
-  vec3 deep=mix(c3,c2,smoothstep(.02,.42,uv.y));
-  vec3 shallow=mix(c2,c1,smoothstep(.1,.8,striation));
-  color=mix(vec3(0.),deep,inside);
-  color=mix(color,shallow,inside*(.22+.28*(.5+.5*ripple)));
-  color+=inside*caustic*.2*(c1+c2);
-  color+=crest*(vec3(.8,.9,1.)*.65+c1*.4);
-  color+=foam*(vec3(1.)*.8+c1*.2);
-  float suspended=exp(-pow((uv.y-(wave+.035))/.055,2.))*0.09;
-  color+=suspended*c1;
-  alpha=max(inside*.98, max(crest*.92,foam*.9));
-  alpha=max(alpha, suspended);
-  // Different liquid specimens get distinct surface behavior.
-  float style=mod(uStyle,12.);
-  float variation=.5+.5*sin(x*(12.+style*1.7)-t*(1.+style*.08));
-  color=mix(color,color*(.72+variation*.42)+c3*.12,inside*.3);
+  // Elevated top-side view: looking down across a broad liquid plane toward its distant edge.
+  float horizon=0.19+0.012*sin(uv.x*8.0-t*.7)+0.006*sin(uv.x*17.0+t*.5);
+  float water=smoothstep(horizon-.012,horizon+.018,uv.y);
+  float depth=clamp((uv.y-horizon)/(1.0-horizon),0.0,1.0);
+  float perspective=.58+depth*.72;
+  vec2 plane=vec2((uv.x-.5)/perspective,depth*2.6);
+  float drift=t*.42;
+  vec2 flow=vec2(fbm(plane*vec2(2.2,1.5)+vec2(drift,-drift*.38)),fbm(plane*vec2(2.0,2.7)+vec2(-drift*.45,drift*.28)))-.5;
+  vec2 q=plane+flow*.22;
+  float broad=fbm(q*vec2(2.4,4.2)+vec2(-drift*.45,drift*.12));
+  float detail=fbm(q*vec2(7.0,11.0)+flow*1.4+vec2(drift*.8,-drift*.6));
+  float longWave=sin(q.y*15.0+q.x*2.4+fbm(q*3.0)*4.0-drift*2.0);
+  float ringA=length((q-vec2(-.32,.72))*vec2(1.0,.72));
+  float ringB=length((q-vec2(.38,1.48))*vec2(.8,.62));
+  float rings=pow(.5+.5*cos(ringA*47.0-drift*3.2),13.0)*.55+pow(.5+.5*cos(ringB*39.0-drift*2.6),15.0)*.42;
+  float ridge=pow(max(0.0,sin(q.y*18.0+q.x*1.8+broad*5.0-drift*2.4)),10.0);
+  float glint=pow(max(0.0,sin(q.x*23.0+detail*12.0+q.y*9.0-drift*3.0)),18.0);
+  vec3 deep=mix(c3,c2,smoothstep(.02,.9,depth));
+  vec3 body=mix(deep,c1,smoothstep(.18,.84,broad)*.42);
+  body=mix(body,c2,.12+.12*(.5+.5*longWave));
+  float reflections=(ridge*.22+rings*.24+glint*.16)*smoothstep(.04,.35,depth);
+  vec3 liquid=body*(.78+.18*detail)+reflections*vec3(.72,.86,1.0)+glint*c1*.24;
+  liquid+=pow(max(0.0,1.0-abs(detail-.63)*5.0),5.0)*.11*mix(c1,c2,.5);
+  float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
+  vec3 distant=mix(c3,c2,.35)+c1*.08;
+  color=mix(distant,liquid,water);
+  color+=horizonLight*(vec3(.72,.86,1.0)*.48+c1*.28);
+  alpha=max(water*.98,horizonLight*.9);
+  // Each liquid sample varies the scale and rhythm of its surface pattern.
+  float style=mod(uStyle,12.0);
+  float styleFlow=.5+.5*sin(q.y*(11.0+style*1.35)+q.x*(1.4+style*.18)-drift*(1.5+style*.08));
+  color=mix(color,color*(.82+styleFlow*.32)+c1*.08,water*.24);
+  color*=.92+.08*smoothstep(0.0,1.0,depth);
  }else{
   // Side-on volumetric smoke rising from a low source, with layered curls and wispy edges.
   vec2 q=vec2(p.x*1.45, (1.-uv.y)*1.25);
