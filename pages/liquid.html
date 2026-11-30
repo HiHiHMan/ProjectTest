@@ -187,16 +187,17 @@ void main(){
     highlight=pow(1.0-smoothstep(.012,.09,ridge),2.0);
     shade=(fold-.5)*.65;
   }else if(style<10.5){
-    // 11 — Glacier Glass: flowing water bands with soft refracted ridges.
+    // 11 — Glacier Glass: layered wave depth, directional ridges and reflected light.
     vec2 glassQ=q+flow*.42;
     float glassWarp=fbm(glassQ*vec2(2.8,3.9)+vec2(drift*.13,-drift*.2));
-    float longWave=sin(glassQ.y*18.0+glassQ.x*4.2+glassWarp*7.0-drift*1.15);
-    float crossWave=sin(glassQ.x*8.0-glassQ.y*5.4+glassWarp*4.0+drift*.48);
-    float flowPattern=longWave*.68+crossWave*.32;
-    float glassRidge=pow(max(0.0,flowPattern),6.0);
+    float broadWave=sin(glassQ.y*8.5+glassQ.x*2.2+glassWarp*3.8-drift*.62);
+    float crossingWave=sin(glassQ.x*6.4-glassQ.y*4.8+glassWarp*4.6+drift*.42);
+    float fineWave=sin(glassQ.y*24.0+glassQ.x*7.0+glassWarp*5.2-drift*1.05);
+    float flowPattern=broadWave*.48+crossingWave*.32+fineWave*.20;
+    float glassRidge=pow(max(0.0,flowPattern),7.0);
     structure=.5+.5*flowPattern;
-    highlight=glassRidge*.2;
-    shade=flowPattern*.18+(glassWarp-.5)*.2;
+    highlight=glassRidge*.34;
+    shade=flowPattern*.24+(glassWarp-.5)*.16;
   }else{
     // 12 — crosshatched micro-ripples, fine and densely layered
     float a=sin(q.x*36.0+q.y*8.0+fine*5.0-drift*2.0);
@@ -229,17 +230,27 @@ void main(){
   float fresnel=pow(1.0-max(dot(normal,viewDir),0.0),4.0);
 
   float glassStudy=step(9.5,style)*(1.0-step(10.5,style));
-  vec3 liquid=mix(deepWater,shallow,1.0-depthMix);
+  vec3 baseLiquid=mix(deepWater,shallow,1.0-depthMix);
+  baseLiquid=mix(baseLiquid,midWater,smoothstep(.12,.58,depth)*(1.0-smoothstep(.58,.98,depth))*.72);
+  vec3 liquid=mix(baseLiquid,depthColor,glassStudy);
   liquid=mix(liquid,skyReflection,fresnel*.42);
   liquid*=.62+diffuse*.48;
   liquid+=skyReflection*(highlight*.075+broadReflection*.24);
-  // Glacier Glass uses deliberate star glints instead of broad pixel-like specular flecks.
+  // Retain the normal specular response for other studies; Glacier gets focused glints below.
   liquid+=sunReflection*(specular*.34+highlight*.055)*(1.0-glassStudy*.88);
   float caustic=pow(max(0.0,sin(q.x*9.0+fine*2.0)*sin(q.y*10.0-n*2.0)),2.2);
   liquid+=vec3(.20,.48,.47)*caustic*(.035+.065*(1.0-depthMix))*(1.0-glassStudy*.92);
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
   if(glassStudy>.5){
+    // Wave light and shadow: ridges facing the sun brighten; troughs remain deep.
+    float waveFacing=clamp(dot(normal,halfDir),0.0,1.0);
+    float reflectionHit=smoothstep(.68,.88,waveFacing);
+    float troughShadow=smoothstep(.06,-.22,shade);
+    float ridgeLight=.72+diffuse*.42+highlight*.22;
+    liquid*=ridgeLight*(1.0-troughShadow*.20);
+    liquid+=skyReflection*(reflectionHit*.10);
+    // Tiny star glints appear only where the wave normal reflects the light toward the viewer.
     vec2 sparkleGrid=uv*vec2(8.0,4.8);
     vec2 baseCell=floor(sparkleGrid);
     float sparkle=0.0;
@@ -258,11 +269,12 @@ void main(){
         float halo=exp(-dot(r,r)*28.0);
         float activation=smoothstep(.66,.91,seed);
         float pulse=.22+.78*pow(.5+.5*sin(t*2.2+seed*6.283),2.0);
-        float star=(core*.95+(rayX+rayY)*.38+halo*.12)*activation*pulse;
+        float star=(core*.95+(rayX+rayY)*.38+halo*.12)*activation*pulse*reflectionHit;
         sparkle=max(sparkle,star);
       }
     }
-    liquid+=vec3(.72,.88,1.0)*sparkle*.72;
+    liquid+=sunReflection*(pow(waveFacing,18.0)*.16);
+    liquid+=vec3(.72,.88,1.0)*sparkle*.92;
   }
 
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
