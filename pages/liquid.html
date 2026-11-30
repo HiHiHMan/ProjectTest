@@ -282,9 +282,11 @@ void main(){
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
   float roseBeachReveal=0.0;
+  float roseWetSandMask=0.0;
   float roseWaveWash=0.0;
   float roseBeachFoam=0.0;
   vec3 roseDrySandColor=vec3(.96,.84,.68);
+  vec3 roseWetSandColor=vec3(.69,.51,.34);
   vec3 roseWashColor=vec3(.55,.78,.72);
   vec3 roseFoamColor=vec3(.96,.99,.97);
   float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
@@ -312,6 +314,12 @@ void main(){
     float beachEdge=shoreY+(coastDetail-.5)*.004;
     roseBeachReveal=1.0-smoothstep(beachEdge-.105,beachEdge-.035,uv.y);
     roseDrySandColor=vec3(.96,.84,.69)+(sandGrain-.5)*.045+sandRidge*.008;
+
+    // A darker, richer damp-sand band remains visible just above the active wash line.
+    float wetBandOuter=smoothstep(beachEdge-.205,beachEdge-.155,uv.y);
+    float wetBandInner=1.0-smoothstep(beachEdge-.105,beachEdge-.060,uv.y);
+    roseWetSandMask=wetBandOuter*wetBandInner*roseBeachReveal;
+    roseWetSandColor=vec3(.70,.52,.36)+(sandGrain-.5)*.035+sandRidge*.006;
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
@@ -488,6 +496,8 @@ void main(){
   color=mix(distant,liquid,water);
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
   color=mix(color,roseDrySandColor,roseBeachReveal);
+  // Damp sand is darker and warmer than dry sand, with a soft irregular transition.
+  color=mix(color,roseWetSandColor,roseWetSandMask*.92);
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
   color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
