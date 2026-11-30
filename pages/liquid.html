@@ -173,24 +173,18 @@ void main(){
     highlight=pow(max(0.0,wave),13.0);
     shade=sin(front*.35)*.13;
   }else if(style<8.5){
-    // 09 — Blue Flame: flowing, branching light veins with soft edges.
-    vec2 flameQ=q+flow*.48+vec2(drift*.10,-drift*.14);
-    float flameWarp=fbm(flameQ*vec2(3.6,4.8)+vec2(drift*.14,-drift*.2));
-    float flamePhaseA=flameQ.y*12.0
-      +sin(flameQ.x*4.2+flameWarp*5.0-drift*.35)*2.6
-      +sin(flameQ.y*2.5+drift*.28)*.55-drift*1.05;
-    float flamePhaseB=flameQ.x*8.2
-      -sin(flameQ.y*4.6+flameWarp*4.2+drift*.3)*1.9
-      +sin(flameQ.x*2.2-drift*.24)*.42+drift*.72;
-    float mainVein=1.0-smoothstep(.10,.38,abs(sin(flamePhaseA)));
-    float branchVein=1.0-smoothstep(.13,.43,abs(sin(flamePhaseB)));
-    float branchFlow=fbm(flameQ*vec2(5.2,6.4)+vec2(drift*.2,-drift*.26));
-    float branchingVeins=max(mainVein,branchVein*smoothstep(.34,.72,branchFlow)*.62);
-    float flameBody=.5+.5*sin(flameQ.y*7.5+flameQ.x*2.7+flameWarp*3.8-drift*.82);
-    structure=.5+.5*flameBody;
-    // MAX keeps crossings from accumulating into bright isolated dots.
-    highlight=branchingVeins*.105;
-    shade=(flameBody-.5)*.17+(flameWarp-.5)*.12;
+    // 09 — Blue Flame: restore the original branching caustic network.
+    float a=sin(q.x*15.0+n*5.0+drift);
+    float b=sin(q.y*18.0-fine*4.0-drift*.7);
+    float net=abs(a*b);
+    float veinA=1.0-smoothstep(.06,.24,abs(a));
+    float veinB=1.0-smoothstep(.06,.24,abs(b));
+    float veinNetwork=max(veinA,veinB);
+    float crossing=veinA*veinB;
+    structure=1.0-smoothstep(.08,.42,net);
+    // Keep soft light along the veins while damping their crossing points.
+    highlight=max(0.0,veinNetwork-crossing*.88)*.055;
+    shade=(a*b)*.12;
   }else if(style<9.5){
     // 10 — thick viscous folds and soft ridges
     float fold=fbm(q*vec2(4.0,5.0)+vec2(sin(q.y*3.0),cos(q.x*3.0))*1.4+vec2(drift*.2,-drift*.4));
