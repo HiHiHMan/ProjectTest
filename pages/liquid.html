@@ -246,7 +246,7 @@ void main(){
     // Wave light and shadow: ridges facing the sun brighten; troughs remain deep.
     float waveFacing=clamp(dot(normal,halfDir),0.0,1.0);
     float reflectionHit=smoothstep(.68,.88,waveFacing);
-    float troughShadow=smoothstep(.06,-.22,shade);
+    float troughShadow=1.0-smoothstep(-.22,.06,shade);
     float ridgeLight=.72+diffuse*.42+highlight*.22;
     liquid*=ridgeLight*(1.0-troughShadow*.20);
     liquid+=skyReflection*(reflectionHit*.10);
