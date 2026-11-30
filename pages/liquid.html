@@ -294,8 +294,8 @@ void main(){
     // Rose Quartz: clear tropical water over a diagonal, gently curved sandy shoreline.
     vec2 seabedQ=q+flow*.10;
     float sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
-    // Keep sand grain organic; remove sinusoidal ridges that read as pale wave-mark lines.
-    float sandShade=(sandGrain-.5)*.105;
+    float sandRidge=sin(seabedQ.y*12.0+sin(seabedQ.x*4.0+drift*.08)*1.5);
+    float sandShade=(sandGrain-.5)*.105+sandRidge*.025;
     vec3 wetSand=vec3(.78,.64,.46)+sandShade;
     vec3 paleSand=vec3(.98,.87,.70)+sandShade;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
@@ -314,7 +314,7 @@ void main(){
     float beachEdge=shoreY+(coastDetail-.5)*.004;
     // Keep the shoreline edge clean; avoid a broad blend that reads as a dark cast shadow.
     roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
-    roseDrySandColor=vec3(.96,.84,.69)+(sandGrain-.5)*.045;
+    roseDrySandColor=vec3(.96,.84,.69)+(sandGrain-.5)*.045+sandRidge*.008;
 
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
     float inlandFromShore=max(0.0,beachEdge-uv.y);
@@ -336,7 +336,11 @@ void main(){
     // A thin sheet of shallow turquoise water will wash over the dry beach during each surge.
     roseWashColor=mix(roseDrySandColor,clearWater,.38);
 
-    // No projected caustic streaks on the sand; keep its texture soft and grain-based.
+    // Soft moving caustics travel over the sand without turning it into a noisy texture.
+    float causticA=sin(seabedQ.x*8.5+seabedQ.y*6.0+sandGrain*2.0-drift*.36);
+    float causticB=sin(seabedQ.y*10.5-seabedQ.x*3.8+fine*1.7+drift*.28);
+    float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
+    liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility*waterCover;
 
     // Small shells stay subdued beneath the clear water and on the wet sand.
     vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
@@ -392,11 +396,18 @@ void main(){
     float lace=clamp(laceContours*.66+laceBranches*.34,0.0,1.0);
     lace*=foamEnvelope*smoothstep(.29,.66,foamPocket);
 
-    // Omit the narrow continuous foam lip; keep only broad, broken foam masses and lace texture.
-    float foamLip=0.0;
+    // A soft, irregular outer lip catches the light as the wave rolls forward.
+    float foamLip=1.0-smoothstep(.004,.020,abs(shoreDelta-(.012+sin(uv.x*34.0-drift*.72)*.006)));
+    foamLip*=smoothstep(.22,.62,foamBodyNoise);
 
-    // No retreating foam trails on the sand; retain only the active shoreline wash.
-    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.42,0.0,1.0);
+    // Thin retreating washes leave curved foam traces on the wet sand.
+    float washA=1.0-smoothstep(.004,.019,abs(shoreDelta+(.047+sin(uv.x*31.0+drift*.68)*.010)));
+    float washB=1.0-smoothstep(.004,.016,abs(shoreDelta+(.092+sin(uv.x*24.0-drift*.52)*.012)));
+    float washNoise=fbm(vec2(uv.x*25.0-drift*.16,shoreDelta*34.0+drift*.25));
+    float backwash=(washA*.72+washB*.42)*smoothstep(.34,.68,washNoise);
+    backwash*=1.0-smoothstep(.105,.16,-shoreDelta);
+
+    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.42+backwash*.34,0.0,1.0);
     float foamShade=clamp(.34+lace*.24+foamLip*.28+foamBodyNoise*.18,0.0,1.0);
     vec3 seaFoam=mix(vec3(.67,.87,.86),vec3(.97,1.0,.98),foamShade);
     float foamLimit=1.0-smoothstep(movingFront+.18,movingFront+.34,depth);
@@ -489,7 +500,7 @@ void main(){
   color=mix(color,roseWetSandColor,roseWetSandMask*.92);
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
-  // Foam remains on the water surface; do not paint white foam trails over the sand.
+  color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
   color+=horizonLight*skyReflection*.32*(1.0-roseBeachReveal);
   alpha=max(max(water*.98,horizonLight*.9),roseBeachReveal);
  }else{
