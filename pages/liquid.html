@@ -160,10 +160,11 @@ void main(){
     float mesh=max(meshLineX,meshLineY);
     float roseField=fbm(roseQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2));
     float roseBody=.5+.5*sin(meshPhaseX*.2+meshPhaseY*.19+roseField*4.4-drift*.42);
-    structure=.38+.62*roseBody;
-    // Keep intersections as continuous crossings, never brighter pinpoints.
-    highlight=mesh*.038;
-    shade=(roseBody-.5)*.23+(roseField-.5)*.13;
+    // Make the flowing mesh shape the surface itself, not a faint overlay.
+    structure=.30+.40*roseBody+.30*mesh;
+    // Broad, soft reflections reveal the curved threads without dot-like intersections.
+    highlight=mesh*.14;
+    shade=(roseBody-.5)*.23+(roseField-.5)*.13+mesh*.085;
   }else if(style<5.5){
     // 06 — long silky streamlines swept diagonally across the surface
     float line=sin(q.y*28.0+q.x*8.0+n*8.0-drift*2.2);
