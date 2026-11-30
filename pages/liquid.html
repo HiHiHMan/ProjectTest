@@ -286,7 +286,7 @@ void main(){
     // 06 Ribbons: narrow vertical streamers
     float v=sin(wq.x*12.+sin(wq.y*5.-drift)*2.5+broad*5.); field=.5+.5*v;
     structure=1.-smoothstep(.04,.28,abs(v)); wisps=pow(max(0.,v),5.)*.2;
-    body=1.-smoothstep(width*.18,width*.95,abs(p.x-center+sin(rise*8.-drift)*.09));
+    body=1.-smoothstep(aspect*.18,aspect*.95,abs(p.x-center+sin(rise*8.-drift)*.09));
   }else if(style<6.5){
     // 07 Mushroom: broad cap above a thin stem
     float cap=exp(-pow((rise-.72)/.2,2.))*exp(-pow((p.x-center)/.34,2.));
@@ -304,7 +304,7 @@ void main(){
     // 10 Braids: twin twisting columns
     float v=sin(wq.x*16.+sin(wq.y*8.-drift)*2.); field=.5+.5*v;
     structure=1.-smoothstep(.03,.3,abs(v)); wisps=pow(1.-smoothstep(.01,.08,abs(v)),2.)*.16;
-    body=1.-smoothstep(width*.25,width*1.1,abs(p.x-center-sin(rise*10.)*.11));
+    body=1.-smoothstep(aspect*.25,aspect*1.1,abs(p.x-center-sin(rise*10.)*.11));
   }else if(style<10.5){
     // 11 Particles: granular ash suspended in air
     float grain=noise(floor(wq*vec2(75.,58.))); field=fbm(wq*5.);
@@ -313,7 +313,7 @@ void main(){
     // 12 Tendrils: separated curling wisps
     float v=sin(wq.x*10.+sin(wq.y*5.-drift)*4.+broad*8.); field=.5+.5*v;
     structure=smoothstep(.25,.78,field); wisps=pow(max(0.,v),5.)*.3;
-    body=1.-smoothstep(width*.15,width*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
+    body=1.-smoothstep(aspect*.15,aspect*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
   }
   float source=exp(-pow(p.x/.22,2.))*smoothstep(.01,.2,rise);
   float clumpNoise=fbm(wq*vec2(8.5,9.5)+vec2(drift*.16,-drift*.72));
