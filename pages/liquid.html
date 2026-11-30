@@ -315,11 +315,10 @@ void main(){
     roseBeachReveal=1.0-smoothstep(beachEdge-.105,beachEdge-.035,uv.y);
     roseDrySandColor=vec3(.96,.84,.69)+(sandGrain-.5)*.045+sandRidge*.008;
 
-    // A darker, richer damp-sand band remains visible just above the active wash line.
-    float wetBandOuter=smoothstep(beachEdge-.205,beachEdge-.155,uv.y);
-    float wetBandInner=1.0-smoothstep(beachEdge-.105,beachEdge-.060,uv.y);
-    roseWetSandMask=wetBandOuter*wetBandInner*roseBeachReveal;
-    roseWetSandColor=vec3(.70,.52,.36)+(sandGrain-.5)*.035+sandRidge*.006;
+    // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
+    float inlandFromShore=max(0.0,beachEdge-uv.y);
+    roseWetSandMask=(1.0-smoothstep(.055,.34,inlandFromShore))*roseBeachReveal;
+    roseWetSandColor=vec3(.70,.52,.36)+(sandGrain-.5)*.025;
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
