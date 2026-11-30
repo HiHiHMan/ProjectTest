@@ -283,71 +283,107 @@ void main(){
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
   float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
   if(roseStudy>.5){
-    // Clear tropical shallows: sunlit sand and small shells visible beneath transparent water.
+    // Rose Quartz: clear tropical water over a diagonal, gently curved sandy shoreline.
     vec2 seabedQ=q+flow*.10;
-    float sandGrain=fbm(seabedQ*vec2(18.0,23.0)+vec2(drift*.08,-drift*.05));
-    float sandRidge=sin(seabedQ.y*19.0+seabedQ.x*5.0+n*2.0-drift*.12);
-    float sandShade=(sandGrain-.5)*.20+sandRidge*.035;
-    vec3 wetSand=vec3(.76,.61,.39)+sandShade;
-    vec3 paleSand=vec3(.96,.84,.62)+sandShade;
-    vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
-    // Six user-selected turquoise shades, transitioning from luminous shallows to deep water.
+    float sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
+    float sandRidge=sin(seabedQ.y*12.0+sin(seabedQ.x*4.0+drift*.08)*1.5);
+    float sandShade=(sandGrain-.5)*.105+sandRidge*.025;
+    vec3 wetSand=vec3(.78,.64,.46)+sandShade;
+    vec3 paleSand=vec3(.98,.87,.70)+sandShade;
+    vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
+
+    // The coast runs diagonally through the frame, with slow broad bends and smaller irregularities.
+    float coastNoise=fbm(vec2(uv.x*5.8+drift*.045,uv.x*2.1-drift*.025));
+    float coastDetail=fbm(vec2(uv.x*16.0-drift*.12,2.7));
+    float shoreLine=.105+uv.x*.155
+      +sin(uv.x*5.1+drift*.12)*.018
+      +sin(uv.x*12.0-drift*.17)*.009
+      +(coastNoise-.5)*.050
+      +(coastDetail-.5)*.018;
+
+    // Sand remains visible through the shallows, then gradually disappears with water depth.
+    float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
+    float waterCover=mix(.16,.96,smoothstep(shoreLine-.065,shoreLine+.22,depth));
+
+    // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
     vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
     clearWater=mix(clearWater,vec3(.549,.871,.851),smoothstep(.00,.20,depth)); // #8CDED9
     clearWater=mix(clearWater,vec3(.043,.722,.749),smoothstep(.18,.40,depth)); // #0BB8BF
     clearWater=mix(clearWater,vec3(.027,.616,.682),smoothstep(.38,.60,depth)); // #079DAE
     clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,depth)); // #01788C
     clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,depth)); // #015579
-    // Sand is visible only in the shallow shoreline; it fades beneath deeper water.
-    float sandVisibility=1.0-smoothstep(.16,.58,depth);
-    float waterCover=mix(.28,1.0,smoothstep(.08,.58,depth));
     liquid=mix(sandColor,clearWater,waterCover);
-    // Sun caustics remain on the shallow seabed and fade with the sand.
-    float causticA=sin(seabedQ.x*11.0+seabedQ.y*7.0+n*3.0-drift*.45);
-    float causticB=sin(seabedQ.y*13.0-seabedQ.x*4.0+fine*2.0+drift*.32);
+
+    // Soft moving caustics travel over the sand without turning it into a noisy texture.
+    float causticA=sin(seabedQ.x*8.5+seabedQ.y*6.0+sandGrain*2.0-drift*.36);
+    float causticB=sin(seabedQ.y*10.5-seabedQ.x*3.8+fine*1.7+drift*.28);
     float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
-    liquid+=vec3(.34,.38,.20)*sandCaustic*.14*sandVisibility;
-    // Three naturally scattered small shells, with soft rims and fine radial grooves.
+    liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility;
+
+    // Small shells stay subdued beneath the clear water and on the wet sand.
     vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
     for(int i=0;i<3;i++){
       vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
-      shellP.x+=sin(shellP.y*24.0+drift*.12)*.002;
+      shellP.x+=sin(shellP.y*21.0+drift*.10)*.002;
       float shellAngle=atan(shellP.y,shellP.x);
-      float shellRadius=length(shellP*vec2(1.0,1.28));
-      float shellSize=(i==1)?.031:.026;
+      float shellRadius=length(shellP*vec2(1.0,1.25));
+      float shellSize=(i==1)?.027:.022;
       float shellShape=shellRadius/shellSize;
       float shellEdge=1.0-smoothstep(.82,1.0,shellShape);
       float shellRibs=.5+.5*cos(shellAngle*10.0+shellShape*2.2);
       float shellCenter=1.0-smoothstep(.12,.72,shellShape);
-      vec3 shellBase=mix(vec3(.72,.54,.36),vec3(.96,.87,.70),shellRibs*.42+shellCenter*.24);
-      float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.12;
-      liquid=mix(liquid,liquid*.78,shellShadow*sandVisibility);
-      liquid=mix(liquid,shellBase,shellEdge*.94*sandVisibility);
+      vec3 shellBase=mix(vec3(.73,.59,.44),vec3(.97,.89,.76),shellRibs*.36+shellCenter*.22);
+      float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.09;
+      liquid=mix(liquid,liquid*.82,shellShadow*sandVisibility);
+      liquid=mix(liquid,shellBase,shellEdge*.88*sandVisibility);
       float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
-      liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65*sandVisibility);
+      liquid=mix(liquid,vec3(.99,.94,.84),shellLip*.48*sandVisibility);
     }
-    // A moving, broken line of sea foam where the shallow water washes over the visible sand.
-    // The shoreline bends gently and the foam stretches into soft ribbons instead of isolated dots.
-    float shoreNoise=fbm(vec2(uv.x*7.5+drift*.10,drift*.13));
-    float shoreLine=.31
-      +sin(uv.x*11.0+drift*1.15)*.026
-      +sin(uv.x*23.0-drift*.72)*.012
-      +(shoreNoise-.5)*.052;
-    float shoreDistance=abs(depth-shoreLine);
-    float foamBody=1.0-smoothstep(.018,.072,shoreDistance);
-    float foamCrest=1.0-smoothstep(.004,.022,abs(depth-(shoreLine+sin(uv.x*31.0-drift*1.6)*.009)));
-    float foamTexture=fbm(vec2(uv.x*25.0+drift*.28,depth*39.0-drift*.52));
-    float foamBreak=smoothstep(.30,.66,foamTexture);
-    float shoreFoam=clamp((foamBody*.48+foamCrest*.52)*(.28+.72*foamBreak),0.0,1.0);
-    // A faint secondary wash trails behind the main foam edge across the wet sand.
-    float backwashLine=shoreLine-.075+sin(uv.x*17.0+drift*.82)*.018;
-    float backwash=1.0-smoothstep(.009,.032,abs(depth-backwashLine));
-    float backwashTexture=smoothstep(.43,.72,fbm(vec2(uv.x*19.0-drift*.2,depth*31.0+drift*.35)));
-    shoreFoam=max(shoreFoam,backwash*backwashTexture*.30);
-    vec3 seaFoam=mix(vec3(.72,.94,.91),vec3(.94,1.0,.98),foamCrest*.55);
-    liquid=mix(liquid,seaFoam,shoreFoam*sandVisibility*.82);
 
-    // Rose Quartz: combine Blue Flame's flowing mesh with Glacier Glass's layered wave reflections.
+    // A warped shoreline distance lets the foam follow the diagonal coast instead of forming a straight stripe.
+    float frontWarp=fbm(vec2(uv.x*13.0+drift*.085,depth*13.0-drift*.14));
+    float movingFront=shoreLine+(frontWarp-.5)*.030
+      +sin(uv.x*27.0+drift*.42)*.0045;
+    float shoreDelta=depth-movingFront;
+
+    // The main wash is broad and broken: dense white foam alternates with translucent gaps.
+    float foamWidth=.078+(coastNoise-.5)*.018;
+    float foamEnvelope=1.0-smoothstep(.012,foamWidth,abs(shoreDelta));
+    float foamBodyNoise=fbm(vec2(uv.x*32.0+drift*.16,shoreDelta*48.0-drift*.30));
+    float foamPocket=fbm(vec2(uv.x*18.0-drift*.11,shoreDelta*24.0+drift*.20));
+    float foamMass=foamEnvelope*(.22+.78*smoothstep(.27,.67,foamBodyNoise));
+    foamMass*=.72+.28*smoothstep(.24,.72,foamPocket);
+
+    // Fine organic contour strands make lace-like connected cells inside the white wash.
+    vec2 laceQ=vec2(uv.x*38.0+drift*.13,shoreDelta*66.0-drift*.24);
+    float laceWarp=fbm(vec2(uv.x*21.0+drift*.10,shoreDelta*19.0-drift*.18));
+    laceQ+=vec2((laceWarp-.5)*3.2,(foamPocket-.5)*2.0);
+    float laceField=fbm(laceQ*vec2(1.25,1.48)+vec2(-drift*.10,drift*.16));
+    float laceDetail=fbm(laceQ*vec2(2.7,2.35)+vec2(drift*.18,-drift*.22));
+    float laceContours=1.0-smoothstep(.018,.085,abs(laceField-.5));
+    float laceBranches=1.0-smoothstep(.025,.105,abs(laceDetail-.5));
+    float lace=clamp(laceContours*.66+laceBranches*.34,0.0,1.0);
+    lace*=foamEnvelope*smoothstep(.29,.66,foamPocket);
+
+    // A soft, irregular outer lip catches the light as the wave rolls forward.
+    float foamLip=1.0-smoothstep(.004,.020,abs(shoreDelta-(.012+sin(uv.x*34.0-drift*.72)*.006)));
+    foamLip*=smoothstep(.22,.62,foamBodyNoise);
+
+    // Thin retreating washes leave curved foam traces on the wet sand.
+    float washA=1.0-smoothstep(.004,.019,abs(shoreDelta+(.047+sin(uv.x*31.0+drift*.68)*.010)));
+    float washB=1.0-smoothstep(.004,.016,abs(shoreDelta+(.092+sin(uv.x*24.0-drift*.52)*.012)));
+    float washNoise=fbm(vec2(uv.x*25.0-drift*.16,shoreDelta*34.0+drift*.25));
+    float backwash=(washA*.72+washB*.42)*smoothstep(.34,.68,washNoise);
+    backwash*=1.0-smoothstep(.105,.16,-shoreDelta);
+
+    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.42+backwash*.34,0.0,1.0);
+    float foamShade=clamp(.34+lace*.24+foamLip*.28+foamBodyNoise*.18,0.0,1.0);
+    vec3 seaFoam=mix(vec3(.67,.87,.86),vec3(.97,1.0,.98),foamShade);
+    float foamLimit=1.0-smoothstep(movingFront+.18,movingFront+.34,depth);
+    liquid=mix(liquid,seaFoam,foamAmount*foamLimit*.94);
+
+    // Surface reflections belong to the water side only and fade naturally at the shore.
+    float roseWaterSurface=smoothstep(movingFront+.018,movingFront+.115,depth);
     vec2 roseSurfaceQ=q+flow*.58+vec2(drift*.04,-drift*.06);
     float roseSurfaceWarp=fbm(roseSurfaceQ*vec2(2.7,3.6)+vec2(drift*.12,-drift*.17));
     float roseSurfaceFine=fbm(roseSurfaceQ*vec2(6.1,5.2)+flow*.35+vec2(-drift*.2,drift*.16));
@@ -368,12 +404,11 @@ void main(){
     float roseWaveCrest=pow(max(0.0,roseFlowPattern),7.0);
     float roseThreadFade=smoothstep(.27,.70,fbm(roseSurfaceQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2)));
     float roseReflection=.78+.22*(.5+.5*sin(t*1.35+roseSurfaceWarp*6.0+roseSurfaceFine*3.0));
-    // Soft continuous threads and wave crests; no isolated dots or sharp crossing sparkles.
-    liquid=mix(liquid,vec3(.686,.984,.976),roseThread*roseThreadFade*roseReflection*.19);
-    liquid+=vec3(.549,.871,.851)*(roseWaveCrest*.16+pow(max(0.0,roseFlowPattern),3.0)*.045);
-    liquid+=vec3(.94,1.0,.98)*(roseWaveCrest*.075*roseReflection);
-    // Keep surface reflections broad and subdued so the seabed remains visible.
-    liquid+=vec3(.549,.871,.851)*(broadReflection*.075+highlight*.022);
+    // Broad pearl threads and rolling wave crests stay soft, continuous and free of dot-like sparkles.
+    liquid=mix(liquid,vec3(.686,.984,.976),roseThread*roseThreadFade*roseReflection*.19*roseWaterSurface);
+    liquid+=vec3(.549,.871,.851)*(roseWaveCrest*.16+pow(max(0.0,roseFlowPattern),3.0)*.045)*roseWaterSurface;
+    liquid+=vec3(.94,1.0,.98)*(roseWaveCrest*.075*roseReflection)*roseWaterSurface;
+    liquid+=vec3(.549,.871,.851)*(broadReflection*.075+highlight*.022)*roseWaterSurface;
   }
 
   if(glassStudy>.5){
