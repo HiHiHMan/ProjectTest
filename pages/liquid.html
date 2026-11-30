@@ -272,25 +272,43 @@ void main(){
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
   float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
   if(roseStudy>.5){
-    // Soft nacreous color separation follows the mineral folds, not isolated sparkles.
-    vec2 nacreQ=q+flow*.34+vec2(drift*.025,-drift*.035);
-    float nacreWarp=fbm(nacreQ*vec2(2.8,3.8)+vec2(drift*.10,-drift*.14));
-    float nacreFine=fbm(nacreQ*vec2(5.6,7.2)+vec2(-drift*.17,drift*.20));
-    float nacreBand=.5+.5*sin(nacreQ.x*7.0+nacreQ.y*3.1+nacreWarp*5.4+sin(nacreQ.y*4.0-drift*.22)*1.5-drift*.42);
-    float nacreFold=.5+.5*sin(nacreQ.y*5.4-nacreQ.x*2.2+nacreFine*3.8+drift*.30);
-    float nacreFlow=nacreBand*.68+nacreFold*.32;
-    // Keep the original vivid Rose Quartz palette: pink, blush and violet.
-    vec3 roseViolet=vec3(.486,.227,.929);
-    vec3 rosePink=vec3(.984,.443,.522);
-    vec3 rosePearl=vec3(.976,.659,.831);
-    vec3 roseBase=mix(roseViolet,rosePink,smoothstep(.12,.82,nacreFlow));
-    float pearlWash=smoothstep(.48,.88,nacreBand)*(.18+.12*nacreWarp);
-    liquid=mix(liquid,roseBase,.94);
-    liquid=mix(liquid,rosePearl,pearlWash);
-    float softRidge=pow(max(0.0,nacreFlow-.48),2.0)*.075;
-    float nacreSheen=.72+.28*(.5+.5*sin(drift*.8+nacreWarp*4.0+nacreFine*2.5));
-    liquid+=rosePearl*(softRidge*nacreSheen);
-    liquid*=.91+.09*diffuse;
+    // Clear tropical shallows: sunlit sand and small shells visible beneath transparent water.
+    vec2 seabedQ=q+flow*.10;
+    float sandGrain=fbm(seabedQ*vec2(18.0,23.0)+vec2(drift*.08,-drift*.05));
+    float sandRidge=sin(seabedQ.y*19.0+seabedQ.x*5.0+n*2.0-drift*.12);
+    float sandShade=(sandGrain-.5)*.20+sandRidge*.035;
+    vec3 wetSand=vec3(.68,.56,.39)+sandShade;
+    vec3 paleSand=vec3(.84,.75,.59)+sandShade;
+    vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
+    vec3 clearWater=mix(vec3(.20,.58,.57),vec3(.38,.76,.72),smoothstep(.05,.9,depth));
+    float shallowTint=.27+.08*depth;
+    liquid=mix(sandColor,clearWater,shallowTint);
+    // Soft caustic ribbons refract sunlight onto the sandy bottom.
+    float causticA=sin(seabedQ.x*11.0+seabedQ.y*7.0+n*3.0-drift*.45);
+    float causticB=sin(seabedQ.y*13.0-seabedQ.x*4.0+fine*2.0+drift*.32);
+    float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
+    liquid+=vec3(.25,.25,.16)*sandCaustic*.10;
+    // Three naturally scattered small shells, with soft rims and fine radial grooves.
+    vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
+    for(int i=0;i<3;i++){
+      vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
+      shellP.x+=sin(shellP.y*24.0+drift*.12)*.002;
+      float shellAngle=atan(shellP.y,shellP.x);
+      float shellRadius=length(shellP*vec2(1.0,1.28));
+      float shellSize=(i==1)?.031:.026;
+      float shellShape=shellRadius/shellSize;
+      float shellEdge=1.0-smoothstep(.82,1.0,shellShape);
+      float shellRibs=.5+.5*cos(shellAngle*10.0+shellShape*2.2);
+      float shellCenter=smoothstep(.72,.12,shellShape);
+      vec3 shellBase=mix(vec3(.72,.54,.36),vec3(.96,.87,.70),shellRibs*.42+shellCenter*.24);
+      float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.12;
+      liquid=mix(liquid,liquid*.78,shellShadow);
+      liquid=mix(liquid,shellBase,shellEdge*.94);
+      float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
+      liquid=mix(liquid,vec3(.98,.92,.79),shellLip*.65);
+    }
+    // Keep surface reflections broad and subdued so the seabed remains visible.
+    liquid+=vec3(.66,.88,.82)*(broadReflection*.10+highlight*.025);
   }
 
   if(glassStudy>.5){
