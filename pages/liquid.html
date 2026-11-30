@@ -64,7 +64,7 @@ const studies=[
 ["Rolling Billows","#d6e0e8 #8fa4b8 #26384b","smoke","Overlapping Smoke Masses"],
 ["Soft Puffs","#d6e0e8 #8fa4b8 #26384b","smoke","Soft Volumetric Clumps"],
 ["Dense Plume","#d6e0e8 #8fa4b8 #26384b","smoke","Thick Rising Cloud Forms"],
-["Twin Edge Drift","#d6e0e8 #8fa4b8 #26384b","smoke","One billowing mass from both side edges"]
+["Crosswind Cloud","#d6e0e8 #8fa4b8 #26384b","smoke","One continuous cloud entering from both sides"]
 ];
 const grid=document.querySelector('#liquid-grid');
 studies.forEach(([name,palette,type,detail],i)=>{const card=document.createElement('article');card.className='card '+type;card.dataset.type=type;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','ขยายภาพ '+name);card.innerHTML='<div class="art"><span class="number">'+String(i+1).padStart(2,'0')+'</span><span class="kind">'+(type==='liquid'?'LIQUID':'SMOKE')+'</span></div><div class="info"><h2>'+name+'</h2><p>'+detail+' · '+(type==='liquid'?'Side-view liquid':'Rising smoke')+'</p></div>';grid.append(card)});
@@ -310,22 +310,23 @@ void main(){
     structure=smoothstep(.25,.78,field); wisps=pow(max(0.,v),5.)*.3;
     body=1.-smoothstep(width*.15,width*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
   }else{
-    // 13 Twin edge sources merge into one broad, continuous billowing cloud.
-    float leftPath=-aspect*.52+rise*.42+sin(rise*5.0-drift)*.10;
-    float rightPath=aspect*.52-rise*.42+sin(rise*5.0-drift+1.2)*.10;
-    float left=1.0-smoothstep(.10,.48,abs(p.x-leftPath));
-    float right=1.0-smoothstep(.10,.48,abs(p.x-rightPath));
-    float joined=max(left,right);
-    float billow=fbm(wq*vec2(5.2,4.1)+vec2(sin(rise*4.0-drift)*.7,-drift*.8));
-    float edgeNoise=fbm(wq*vec2(12.0,9.0)+vec2(drift*.25,-drift*1.3));
-    field=billow;
-    structure=smoothstep(.30,.72,billow);
-    body=joined*smoothstep(.04,.28,rise);
-    float merging=1.0-smoothstep(.12,.42,abs(p.x)*.72);
-    body=max(body,merging*smoothstep(.34,.78,billow)*smoothstep(.12,.48,rise));
-    wisps=pow(max(0.0,edgeNoise-.48),2.0)*.18;
+    // 13 One connected smoke mass entering from both horizontal edges.
+    // A shared, wind-shaped envelope keeps the left and right sides connected.
+    float xNorm=clamp(p.x/(aspect*.5),-1.0,1.0);
+    float sideFlow=fbm(vec2(xNorm*2.8+drift*.12,rise*4.0-drift*1.2));
+    float billow=fbm(wq*vec2(4.4,5.1)+vec2(drift*.25,-drift*1.3));
+    float cloudDetail=fbm(wq*vec2(10.0,8.0)+vec2(drift*.18,-drift*1.5));
+    float centerLine=.53+(sideFlow-.5)*.16+sin(xNorm*2.4-drift*.18)*.035;
+    float thickness=.17+.065*billow+.025*sin(xNorm*7.0+sideFlow*4.0-drift*.22);
+    float contour=abs(rise-centerLine)-thickness+(cloudDetail-.5)*.06;
+    body=1.0-smoothstep(-.015,.095,contour);
+    field=.64+.24*billow+.12*cloudDetail;
+    structure=smoothstep(.30,.78,billow);
+    wisps=pow(max(0.0,cloudDetail-.56),2.0)*.18;
   }
-  float source=exp(-pow(p.x/.22,2.))*smoothstep(.01,.2,rise);
+  float xNorm=clamp(p.x/(aspect*.5),-1.0,1.0);
+  float sideSource=smoothstep(.45,.98,abs(xNorm))*exp(-pow((rise-.53)/.32,2.0))*.8;
+  float source=style>11.5?sideSource:exp(-pow(p.x/.22,2.))*smoothstep(.01,.2,rise);
   float density=body*smoothstep(.16,.58,field)*smoothstep(0.,.1,rise);
   density=clamp(density*(.58+structure*.38)+wisps+source*.12,0.,.82);
   float rim=pow(max(0.,fine-.58),2.)*.22;
