@@ -195,9 +195,18 @@ void main(){
     float fineWave=sin(glassQ.y*24.0+glassQ.x*7.0+glassWarp*5.2-drift*1.05);
     float flowPattern=broadWave*.48+crossingWave*.32+fineWave*.20;
     float glassRidge=pow(max(0.0,flowPattern),7.0);
-    structure=.5+.5*flowPattern;
-    highlight=glassRidge*.34;
-    shade=flowPattern*.24+(glassWarp-.5)*.16;
+
+    // Blend Blue Flame's branching caustic network into the layered water surface.
+    float flameA=sin(glassQ.x*15.0+glassWarp*5.0+drift);
+    float flameB=sin(glassQ.y*18.0-fine*4.0-drift*.7);
+    float flameNetwork=abs(flameA*flameB);
+    float flameVeins=1.0-smoothstep(.08,.42,flameNetwork);
+    float flameGlint=pow(1.0-smoothstep(.025,.16,flameNetwork),2.0);
+
+    float waveStructure=.5+.5*flowPattern;
+    structure=mix(waveStructure,flameVeins,.28);
+    highlight=glassRidge*.25+flameGlint*.085;
+    shade=flowPattern*.22+(glassWarp-.5)*.14+(flameA*flameB)*.045;
   }else{
     // 12 — crosshatched micro-ripples, fine and densely layered
     float a=sin(q.x*36.0+q.y*8.0+fine*5.0-drift*2.0);
