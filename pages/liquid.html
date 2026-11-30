@@ -325,13 +325,13 @@ void main(){
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
     float waterCover=.96*smoothstep(shoreLine-.11,shoreLine+.06,depth);
 
-    // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
-    vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
-    clearWater=mix(clearWater,vec3(.549,.871,.851),smoothstep(.00,.20,depth)); // #8CDED9
-    clearWater=mix(clearWater,vec3(.043,.722,.749),smoothstep(.18,.40,depth)); // #0BB8BF
-    clearWater=mix(clearWater,vec3(.027,.616,.682),smoothstep(.38,.60,depth)); // #079DAE
-    clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,depth)); // #01788C
-    clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,depth)); // #015579
+    // Clear blue water: pale sky-blue shallows deepen into ocean blue.
+    vec3 clearWater=vec3(.58,.91,.99); // pale transparent blue
+    clearWater=mix(clearWater,vec3(.34,.79,.97),smoothstep(.00,.20,depth));
+    clearWater=mix(clearWater,vec3(.12,.64,.91),smoothstep(.18,.40,depth));
+    clearWater=mix(clearWater,vec3(.055,.52,.84),smoothstep(.38,.60,depth));
+    clearWater=mix(clearWater,vec3(.025,.39,.73),smoothstep(.58,.80,depth));
+    clearWater=mix(clearWater,vec3(.008,.27,.59),smoothstep(.78,1.0,depth));
     liquid=mix(sandColor,clearWater,waterCover);
     // A thin sheet of shallow turquoise water will wash over the dry beach during each surge.
     roseWashColor=mix(roseDrySandColor,clearWater,.38);
@@ -435,6 +435,10 @@ void main(){
     float roseWaveFine=sin(roseSurfaceQ.y*24.0+roseSurfaceQ.x*7.0+roseSurfaceFine*5.2-drift*1.05);
     float roseFlowPattern=roseWaveA*.48+roseWaveB*.32+roseWaveFine*.20;
     float roseWaveCrest=pow(max(0.0,roseFlowPattern),7.0);
+    // Blue and sky-blue bands travel with the same moving surface waves.
+    float roseBlueWave=smoothstep(-.18,.62,roseFlowPattern)*roseWaterSurface;
+    liquid=mix(liquid,vec3(.035,.43,.78),roseBlueWave*.20);
+    liquid=mix(liquid,vec3(.20,.72,.96),roseWaveCrest*.20*roseWaterSurface);
     float roseThreadFade=smoothstep(.27,.70,fbm(roseSurfaceQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2)));
     float roseReflection=.78+.22*(.5+.5*sin(t*1.35+roseSurfaceWarp*6.0+roseSurfaceFine*3.0));
     // Broad pearl threads and rolling wave crests stay soft, continuous and free of dot-like sparkles.
