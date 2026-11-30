@@ -317,7 +317,8 @@ void main(){
       +sin(uv.x*27.0+drift*.42)*.0045;
 
     // Reveal a dry beach below the wash line; this region is sand, not a translucent water layer.
-    float shoreY=horizon+shoreLine*(1.0-horizon);
+    // The visible sea/sand boundary follows the same advancing and retreating wave front.
+    float shoreY=horizon+movingFront*(1.0-horizon);
     float beachEdge=shoreY+(coastDetail-.5)*.004;
     // Keep the shoreline edge clean; avoid a broad blend that reads as a dark cast shadow.
     roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
@@ -330,7 +331,7 @@ void main(){
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
-    float waterCover=.96*smoothstep(movingFront-.025,movingFront+.025,depth);
+    float waterCover=.99*smoothstep(movingFront-.012,movingFront+.012,depth);
 
     // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
     vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
