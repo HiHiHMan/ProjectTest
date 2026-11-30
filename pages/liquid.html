@@ -187,11 +187,16 @@ void main(){
     highlight=pow(1.0-smoothstep(.012,.09,ridge),2.0);
     shade=(fold-.5)*.65;
   }else if(style<10.5){
-    // 11 — Glacier Glass: calm translucent surface reserved for star-like glints.
-    float glassFlow=fbm(q*vec2(3.2,4.0)+flow*.45+vec2(drift*.12,-drift*.16));
-    structure=.48+.12*sin(q.x*3.2+glassFlow*2.0-drift*.18);
-    highlight=0.0;
-    shade=(glassFlow-.5)*.16;
+    // 11 — Glacier Glass: flowing water bands with soft refracted ridges.
+    vec2 glassQ=q+flow*.42;
+    float glassWarp=fbm(glassQ*vec2(2.8,3.9)+vec2(drift*.13,-drift*.2));
+    float longWave=sin(glassQ.y*18.0+glassQ.x*4.2+glassWarp*7.0-drift*1.15);
+    float crossWave=sin(glassQ.x*8.0-glassQ.y*5.4+glassWarp*4.0+drift*.48);
+    float flowPattern=longWave*.68+crossWave*.32;
+    float glassRidge=pow(max(0.0,flowPattern),6.0);
+    structure=.5+.5*flowPattern;
+    highlight=glassRidge*.2;
+    shade=flowPattern*.18+(glassWarp-.5)*.2;
   }else{
     // 12 — crosshatched micro-ripples, fine and densely layered
     float a=sin(q.x*36.0+q.y*8.0+fine*5.0-drift*2.0);
