@@ -312,7 +312,8 @@ void main(){
     // Reveal a dry beach below the wash line; this region is sand, not a translucent water layer.
     float shoreY=horizon+shoreLine*(1.0-horizon);
     float beachEdge=shoreY+(coastDetail-.5)*.004;
-    roseBeachReveal=1.0-smoothstep(beachEdge-.105,beachEdge-.035,uv.y);
+    // Keep the shoreline edge clean; avoid a broad blend that reads as a dark cast shadow.
+    roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
     roseDrySandColor=vec3(.96,.84,.69)+(sandGrain-.5)*.045+sandRidge*.008;
 
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
