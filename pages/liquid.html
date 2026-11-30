@@ -34,8 +34,8 @@ footer{text-align:center;color:#687184;font-size:10px;margin-top:30px}
 <body>
 <main class="page">
 <div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–24</span></div>
-<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">An elevated top-side view across a liquid surface, paired with a side view of rising smoke. See the water plane recede toward a distant edge with perspective ripples and reflected highlights.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>LIQUID: TOP-SIDE VIEW</span><span>REALTIME WEBGL 2</span></div></header>
-<div class="section-head"><strong>VISUAL COLLECTION</strong><small>SIDE-ON LIQUID × RISING SMOKE</small></div>
+<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-four material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Every study shares one restrained monochrome palette so surface structure—not color—defines each variation.</p><div class="meta"><span>24 EXPERIMENTS</span><span>12 LIQUID / 12 SMOKE</span><span>SHARED MONOCHROME PALETTE</span><span>REALTIME WEBGL 2</span></div></header>
+<div class="section-head"><strong>VISUAL COLLECTION</strong><small>TEXTURE VARIATIONS · SHARED MONOCHROME PALETTE</small></div>
 <nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>24</i></button><button data-filter="liquid">Liquid <i>12</i></button><button data-filter="smoke">Smoke <i>12</i></button></nav>
 <section class="liquid-grid" id="liquid-grid" aria-label="Liquid effects"></section>
 <footer>ProjectTest · Liquid & Smoke visual experiments</footer>
@@ -203,8 +203,8 @@ void main(){
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
   }
-  vec3 base=vec3(.035,.29,.36);
-  vec3 light=vec3(.48,.82,.84);
+  vec3 base=vec3(.055,.105,.125);
+  vec3 light=vec3(.66,.79,.81);
   float textureValue=clamp(.30+structure*.46+shade+fine*.10,0.0,1.0);
   vec3 liquid=mix(base,light,textureValue);
   liquid+=light*highlight*.42;
@@ -215,28 +215,83 @@ void main(){
   alpha=max(water*.98,horizonLight*.9);
   color*=.92+.08*smoothstep(0.0,1.0,depth);
  }else{
-  // Side-on volumetric smoke rising from a low source, with layered curls and wispy edges.
-  vec2 q=vec2(p.x*1.45, (1.-uv.y)*1.25);
-  float rise=uv.y;
-  float warpX=fbm(vec2(q.x*2.4+t*.13,q.y*2.2-t*.48));
-  float warpY=fbm(vec2(q.x*2.1-3.7,q.y*2.7-t*.42));
-  vec2 warped=q+vec2((warpX-.5)*.65,(warpY-.5)*.25);
-  float billow=fbm(warped*vec2(4.2,3.4)+vec2(0.,-t*.42));
-  float detail=fbm(warped*vec2(10.,7.)+vec2(t*.16,-t*.75));
-  float narrow=abs(p.x+(fbm(vec2(p.x*3.,rise*3.-t*.3))-.5)*.28);
-  float envelope=mix(.48,.09,smoothstep(.02,.98,rise));
-  float source=exp(-pow(p.x/.25,2.))*smoothstep(.02,.18,rise);
-  float body=1.-smoothstep(envelope*.55,envelope*1.7,narrow);
-  float density=body*smoothstep(.28,.72,billow*.72+detail*.28)*smoothstep(.0,.12,rise);
-  float tendrils=pow(max(0.,sin((warped.x*15.+billow*8.-t)*1.4)),3.)*body*.16;
-  float wisps=smoothstep(.48,.78,detail)*body*.22;
-  density=clamp(density*.78+tendrils+wisps+source*.18,0.,.86);
-  float light=pow(max(0.,1.-abs(p.x)*.8),2.)*(.25+.45*detail);
-  vec3 smoke=mix(c3,c2,smoothstep(.1,.75,billow));
-  smoke=mix(smoke,c1,smoothstep(.48,.9,detail)*.65);
-  color=smoke*(.48+light)+c1*light*.22;
-  color+=vec3(.75,.82,.95)*pow(max(0.,detail-.72),3.)*.35;
-  alpha=density*.82;
+  // Twelve smoke structures share one monochrome palette; geometry drives each variation.
+  float style=floor(mod(uStyle,12.0));
+  float rise=1.0-uv.y;
+  vec2 q=vec2(p.x*1.35,rise*1.55);
+  float drift=t*.42;
+  float wa=fbm(q*vec2(2.8,2.0)+vec2(drift*.18,-drift));
+  float wb=fbm(q*vec2(2.1,3.2)+vec2(-drift*.2,-drift*.82));
+  vec2 wq=q+vec2((wa-.5)*.72,(wb-.5)*.32);
+  float broad=fbm(wq*vec2(4.0,3.1)+vec2(0.,-drift));
+  float detail=fbm(wq*vec2(11.0,8.0)+vec2(drift*.22,-drift*1.6));
+  float fine=fbm(wq*vec2(22.0,17.0)+vec2(-drift*.3,-drift*2.0));
+  float width=mix(.44,.075,smoothstep(.02,.98,rise));
+  float center=(fbm(vec2(rise*3.2-drift*.35,1.7))-.5)*.48;
+  float body=1.0-smoothstep(width*.45,width*1.8,abs(p.x-center));
+  float field=broad,structure=detail,wisps=0.0;
+  if(style<.5){
+    // 01 Cumulus: stacked rounded billows
+    field=fbm(wq*vec2(5.,4.)+vec2(0.,-drift)); structure=smoothstep(.34,.72,field);
+    wisps=pow(max(0.,sin(wq.x*13.+field*9.-drift)),3.)*.12;
+  }else if(style<1.5){
+    // 02 Filaments: very fine hairline threads
+    float v=abs(sin(wq.x*31.+fbm(wq*5.)*13.-drift*1.7)); field=fbm(wq*7.);
+    structure=1.-smoothstep(.04,.24,v); wisps=pow(1.-smoothstep(.015,.12,v),2.)*.25;
+  }else if(style<2.5){
+    // 03 Vortices: two broad spiral curls
+    vec2 x=wq-vec2(-.16,.52),y=wq-vec2(.19,1.18);
+    float v=sin(atan(x.y,x.x)*4.+length(x)*23.-drift)+.6*sin(atan(y.y,y.x)*3.-length(y)*19.+drift*.8);
+    field=.5+.5*v*.62; structure=smoothstep(.28,.78,field); wisps=pow(max(0.,v),4.)*.18;
+  }else if(style<3.5){
+    // 04 Sheets: flattened wind-swept layers
+    float v=sin(wq.y*34.+sin(wq.x*5.+drift)*3.+broad*5.); field=.5+.5*v;
+    structure=pow(max(0.,v),2.); wisps=pow(max(0.,v),8.)*.22;
+  }else if(style<4.5){
+    // 05 Turbulence: cauliflower-like broken edges
+    field=fbm(wq*vec2(8.,6.)+vec2(fbm(wq*3.)*2.)); float e=abs(field-.5);
+    structure=1.-smoothstep(.035,.2,e); wisps=pow(1.-smoothstep(.01,.08,e),2.)*.2;
+  }else if(style<5.5){
+    // 06 Ribbons: narrow vertical streamers
+    float v=sin(wq.x*12.+sin(wq.y*5.-drift)*2.5+broad*5.); field=.5+.5*v;
+    structure=1.-smoothstep(.04,.28,abs(v)); wisps=pow(max(0.,v),5.)*.2;
+    body=1.-smoothstep(width*.18,width*.95,abs(p.x-center+sin(rise*8.-drift)*.09));
+  }else if(style<6.5){
+    // 07 Mushroom: broad cap above a thin stem
+    float cap=exp(-pow((rise-.72)/.2,2.))*exp(-pow((p.x-center)/.34,2.));
+    float stem=1.-smoothstep(.055,.16,abs(p.x-center)); body=max(cap,stem*smoothstep(.12,.62,rise));
+    field=fbm(wq*5.+vec2(0.,-drift)); structure=smoothstep(.35,.7,field); wisps=cap*.18;
+  }else if(style<7.5){
+    // 08 Scallops: repeating rolling lobes
+    float v=sin(wq.x*18.+sin(wq.y*7.)*3.-drift); field=.5+.5*v;
+    structure=smoothstep(.1,.8,field); wisps=pow(max(0.,v),7.)*.2;
+  }else if(style<8.5){
+    // 09 Veils: translucent folded sheets
+    float v=sin(wq.x*7.+wq.y*3.+broad*5.-drift*.7); field=.5+.5*v;
+    structure=.25+.75*smoothstep(-.4,.8,v); wisps=pow(abs(v),5.)*.12;
+  }else if(style<9.5){
+    // 10 Braids: twin twisting columns
+    float v=sin(wq.x*16.+sin(wq.y*8.-drift)*2.); field=.5+.5*v;
+    structure=1.-smoothstep(.03,.3,abs(v)); wisps=pow(1.-smoothstep(.01,.08,abs(v)),2.)*.16;
+    body=1.-smoothstep(width*.25,width*1.1,abs(p.x-center-sin(rise*10.)*.11));
+  }else if(style<10.5){
+    // 11 Particles: granular ash suspended in air
+    float grain=noise(floor(wq*vec2(75.,58.))); field=fbm(wq*5.);
+    structure=smoothstep(.38,.72,field)*smoothstep(.28,.8,grain); wisps=pow(grain,8.)*.18;
+  }else{
+    // 12 Tendrils: separated curling wisps
+    float v=sin(wq.x*10.+sin(wq.y*5.-drift)*4.+broad*8.); field=.5+.5*v;
+    structure=smoothstep(.25,.78,field); wisps=pow(max(0.,v),5.)*.3;
+    body=1.-smoothstep(width*.15,width*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
+  }
+  float source=exp(-pow(p.x/.22,2.))*smoothstep(.01,.2,rise);
+  float density=body*smoothstep(.16,.58,field)*smoothstep(0.,.1,rise);
+  density=clamp(density*(.58+structure*.38)+wisps+source*.12,0.,.82);
+  float rim=pow(max(0.,fine-.58),2.)*.22;
+  vec3 smokeBase=vec3(.055,.105,.125),smokeLight=vec3(.66,.79,.81);
+  float shade=clamp(.22+structure*.48+detail*.18+rim,0.,1.);
+  color=mix(smokeBase,smokeLight,shade)*(.72+detail*.32);
+  alpha=density*.84;
  }
  // Soft vignette and rounded card silhouette.
  float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
@@ -250,7 +305,7 @@ void main(){
  outColor=vec4(color,clamp(alpha,0.,1.)*shape);
 }`;
 function compile(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh}
-try{const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const pos=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);const loc=n=>gl.getUniformLocation(program,n);const U={resolution:loc('uResolution'),time:loc('uTime'),seed:loc('uSeed'),style:loc('uStyle'),mode:loc('uMode'),c1:loc('c1'),c2:loc('c2'),c3:loc('c3')};const cards=[...document.querySelectorAll('.art')].map((el,i)=>({el,colors:studies[i][1].split(' ').map(hex=>{const n=parseInt(hex.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]})}));let dpr=1;function resize(){dpr=Math.min(window.devicePixelRatio||1,1.35);glCanvas.width=Math.round(innerWidth*dpr);glCanvas.height=Math.round(innerHeight*dpr);gl.viewport(0,0,glCanvas.width,glCanvas.height)}window.addEventListener('resize',resize,{passive:true});resize();gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);let lastFrame=0;function render(now){if(now-lastFrame<33){requestAnimationFrame(render);return}lastFrame=now;gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform1f(U.time,now*.001);cards.forEach((card,i)=>{const r=card.el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return;const x=Math.round(r.left*dpr),y=Math.round((innerHeight-r.bottom)*dpr),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));gl.viewport(x,y,w,h);gl.scissor(x,y,w,h);gl.enable(gl.SCISSOR_TEST);gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.seed,i*.173);gl.uniform1f(U.style,i%12);gl.uniform1f(U.mode,studies[i][2]==='smoke'?1:0);gl.uniform3fv(U.c1,card.colors[0]);gl.uniform3fv(U.c2,card.colors[1]);gl.uniform3fv(U.c3,card.colors[2]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)});gl.disable(gl.SCISSOR_TEST);requestAnimationFrame(render)}requestAnimationFrame(render);
+try{const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const pos=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);const loc=n=>gl.getUniformLocation(program,n);const U={resolution:loc('uResolution'),time:loc('uTime'),seed:loc('uSeed'),style:loc('uStyle'),mode:loc('uMode'),c1:loc('c1'),c2:loc('c2'),c3:loc('c3')};const cards=[...document.querySelectorAll('.art')].map((el,i)=>({el,colors:studies[i][1].split(' ').map(hex=>{const n=parseInt(hex.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]})}));let dpr=1;function resize(){dpr=Math.min(window.devicePixelRatio||1,1.35);glCanvas.width=Math.round(innerWidth*dpr);glCanvas.height=Math.round(innerHeight*dpr);gl.viewport(0,0,glCanvas.width,glCanvas.height)}window.addEventListener('resize',resize,{passive:true});resize();gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);let lastFrame=0;function render(now){if(now-lastFrame<33){requestAnimationFrame(render);return}lastFrame=now;gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform1f(U.time,now*.001);cards.forEach((card,i)=>{const r=card.el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return;const x=Math.round(r.left*dpr),y=Math.round((innerHeight-r.bottom)*dpr),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));gl.viewport(x,y,w,h);gl.scissor(x,y,w,h);gl.enable(gl.SCISSOR_TEST);gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.seed,i*.173);gl.uniform1f(U.style,i%12);gl.uniform1f(U.mode,studies[i][2]==='smoke'?1:0);gl.uniform3f(U.c1,.66,.79,.81);gl.uniform3f(U.c2,.34,.49,.52);gl.uniform3f(U.c3,.055,.105,.125);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)});gl.disable(gl.SCISSOR_TEST);requestAnimationFrame(render)}requestAnimationFrame(render);
 }catch(e){console.warn('Liquid shader fallback:',e);glCanvas.remove();fallback()}}
 </script>
 </body></html>
