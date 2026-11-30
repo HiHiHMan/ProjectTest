@@ -288,11 +288,11 @@ void main(){
     float sandGrain=fbm(seabedQ*vec2(18.0,23.0)+vec2(drift*.08,-drift*.05));
     float sandRidge=sin(seabedQ.y*19.0+seabedQ.x*5.0+n*2.0-drift*.12);
     float sandShade=(sandGrain-.5)*.20+sandRidge*.035;
-    vec3 wetSand=vec3(.68,.56,.39)+sandShade;
-    vec3 paleSand=vec3(.84,.75,.59)+sandShade;
+    vec3 wetSand=vec3(.76,.61,.39)+sandShade;
+    vec3 paleSand=vec3(.96,.84,.62)+sandShade;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.25,.78,sandGrain));
     // Match the collection's natural turquoise-to-deep-blue water palette.
-    vec3 clearWater=mix(vec3(.12,.48,.49),vec3(.025,.20,.29),smoothstep(.05,.9,depth));
+    vec3 clearWater=mix(vec3(.08,.70,.78),vec3(.025,.31,.56),smoothstep(.05,.9,depth));
     // Sand is visible only in the shallow shoreline; it fades beneath deeper water.
     float sandVisibility=1.0-smoothstep(.16,.58,depth);
     float waterCover=mix(.28,1.0,smoothstep(.08,.58,depth));
@@ -301,7 +301,7 @@ void main(){
     float causticA=sin(seabedQ.x*11.0+seabedQ.y*7.0+n*3.0-drift*.45);
     float causticB=sin(seabedQ.y*13.0-seabedQ.x*4.0+fine*2.0+drift*.32);
     float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
-    liquid+=vec3(.25,.25,.16)*sandCaustic*.10*sandVisibility;
+    liquid+=vec3(.34,.38,.20)*sandCaustic*.14*sandVisibility;
     // Three naturally scattered small shells, with soft rims and fine radial grooves.
     vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
     for(int i=0;i<3;i++){
@@ -343,11 +343,11 @@ void main(){
     float roseThreadFade=smoothstep(.27,.70,fbm(roseSurfaceQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2)));
     float roseReflection=.78+.22*(.5+.5*sin(t*1.35+roseSurfaceWarp*6.0+roseSurfaceFine*3.0));
     // Soft continuous threads and wave crests; no isolated dots or sharp crossing sparkles.
-    liquid=mix(liquid,vec3(.68,.88,.87),roseThread*roseThreadFade*roseReflection*.115);
-    liquid+=vec3(.48,.70,.72)*(roseWaveCrest*.105+pow(max(0.0,roseFlowPattern),3.0)*.025);
-    liquid+=vec3(.92,.96,.91)*(roseWaveCrest*.045*roseReflection);
+    liquid=mix(liquid,vec3(.32,.96,1.0),roseThread*roseThreadFade*roseReflection*.19);
+    liquid+=vec3(.18,.72,.92)*(roseWaveCrest*.16+pow(max(0.0,roseFlowPattern),3.0)*.045);
+    liquid+=vec3(.94,1.0,.98)*(roseWaveCrest*.075*roseReflection);
     // Keep surface reflections broad and subdued so the seabed remains visible.
-    liquid+=vec3(.48,.70,.72)*(broadReflection*.055+highlight*.014);
+    liquid+=vec3(.34,.82,.91)*(broadReflection*.075+highlight*.022);
   }
 
   if(glassStudy>.5){
