@@ -385,16 +385,36 @@ void main(){
     float foamMass=foamEnvelope*(.22+.78*smoothstep(.27,.67,foamBodyNoise));
     foamMass*=.72+.28*smoothstep(.24,.72,foamPocket);
 
-    // Fine organic contour strands make lace-like connected cells inside the white wash.
-    vec2 laceQ=vec2(uv.x*38.0+drift*.13,shoreDelta*66.0-drift*.24);
+    // Irregular cellular foam: connected net-like rims with rounded bubble pockets.
+    vec2 laceQ=vec2(uv.x*43.0+drift*.13,shoreDelta*76.0-drift*.24);
     float laceWarp=fbm(vec2(uv.x*21.0+drift*.10,shoreDelta*19.0-drift*.18));
-    laceQ+=vec2((laceWarp-.5)*3.2,(foamPocket-.5)*2.0);
-    float laceField=fbm(laceQ*vec2(1.25,1.48)+vec2(-drift*.10,drift*.16));
-    float laceDetail=fbm(laceQ*vec2(2.7,2.35)+vec2(drift*.18,-drift*.22));
-    float laceContours=1.0-smoothstep(.018,.085,abs(laceField-.5));
-    float laceBranches=1.0-smoothstep(.025,.105,abs(laceDetail-.5));
-    float lace=clamp(laceContours*.66+laceBranches*.34,0.0,1.0);
-    lace*=foamEnvelope*smoothstep(.29,.66,foamPocket);
+    laceQ+=vec2((laceWarp-.5)*2.4,(foamPocket-.5)*1.6);
+    vec2 cellId=floor(laceQ);
+    vec2 cellUv=fract(laceQ);
+    float nearestCell=10.0;
+    float secondCell=10.0;
+    float nearestRadius=.22;
+    for(int y=-1;y<=1;y++){
+      for(int x=-1;x<=1;x++){
+        vec2 neighbor=vec2(float(x),float(y));
+        vec2 id=cellId+neighbor;
+        vec2 center=neighbor+vec2(.5)+
+          (vec2(hash(id+uSeed),hash(id+uSeed+19.7))-.5)*.48;
+        float d=length(cellUv-center);
+        if(d<nearestCell){
+          secondCell=nearestCell;
+          nearestCell=d;
+          nearestRadius=.15+hash(id+37.1)*.13;
+        }else if(d<secondCell){
+          secondCell=d;
+        }
+      }
+    }
+    // Bright shared borders form the net; soft inner rings make each pocket read as a bubble.
+    float cellNet=1.0-smoothstep(.035,.105,secondCell-nearestCell);
+    float bubbleRim=1.0-smoothstep(.018,.048,abs(nearestCell-nearestRadius));
+    float lace=clamp(cellNet*.78+bubbleRim*.42,0.0,1.0);
+    lace*=foamEnvelope*smoothstep(.24,.58,foamPocket);
 
     // A soft, irregular outer lip catches the light as the wave rolls forward.
     float foamLip=1.0-smoothstep(.004,.020,abs(shoreDelta-(.012+sin(uv.x*34.0-drift*.72)*.006)));
