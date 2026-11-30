@@ -341,7 +341,10 @@ void main(){
     clearWater=mix(clearWater,vec3(.027,.616,.682),smoothstep(.38,.60,waterDepth)); // #079DAE
     clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,waterDepth)); // #01788C
     clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,waterDepth)); // #015579
-    liquid=mix(sandColor,clearWater,waterCover);
+
+    // Shallow water stays transparent so the sand remains visible; opacity builds with depth.
+    float waterOpacity=mix(.12,.94,smoothstep(.015,.48,waterDepth));
+    liquid=mix(sandColor,clearWater,waterCover*waterOpacity);
 
     // A thin sheet of shallow turquoise water will wash over the dry beach during each surge.
     roseWashColor=mix(roseDrySandColor,clearWater,.38);
@@ -350,7 +353,7 @@ void main(){
     float causticA=sin(seabedQ.x*8.5+seabedQ.y*6.0+sandGrain*2.0-drift*.36);
     float causticB=sin(seabedQ.y*10.5-seabedQ.x*3.8+fine*1.7+drift*.28);
     float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
-    liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility*waterCover;
+    liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility*waterCover*waterOpacity;
 
     // Small shells stay subdued beneath the clear water and on the wet sand.
     vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
