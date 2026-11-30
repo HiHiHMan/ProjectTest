@@ -114,8 +114,6 @@ void main(){
   float structure=.5;
   float highlight=0.0;
   float shade=0.0;
-  float blueFlameVein=0.0;
-  float blueFlameGlow=0.0;
   if(style<.5){
     // 01 — broad, slow rolling swells
     float wave=sin(q.y*8.0+sin(q.x*3.0+n*3.0)*2.0-drift*1.4);
@@ -175,19 +173,13 @@ void main(){
     highlight=pow(max(0.0,wave),13.0);
     shade=sin(front*.35)*.13;
   }else if(style<8.5){
-    // 09 — Blue Flame: flowing blue energy veins with soft, turbulent edges.
-    vec2 flameQ=q+flow*.62+vec2(drift*.12,-drift*.16);
-    float flameWarp=fbm(flameQ*vec2(3.2,4.6)+vec2(drift*.18,-drift*.24));
-    float flameA=sin(flameQ.x*12.0+sin(flameQ.y*4.8+drift*.5)*2.4+flameWarp*5.2-drift*1.25);
-    float flameB=sin(flameQ.y*14.0-flameQ.x*5.5+flameWarp*6.0+drift*.82);
-    float flameNetwork=abs(flameA*flameB+(flameWarp-.5)*.22);
-    blueFlameVein=1.0-smoothstep(.055,.34,flameNetwork);
-    float flameCloud=fbm(flameQ*vec2(6.0,7.2)+vec2(drift*.28,-drift*.38));
-    blueFlameGlow=smoothstep(.48,.78,flameCloud)*(.55+.45*blueFlameVein);
-    float flameFlow=.5+.5*sin(flameQ.y*9.0+flameQ.x*3.2+flameWarp*4.0-drift*.9);
-    structure=mix(.5+.5*flameFlow,blueFlameVein,.58);
-    highlight=blueFlameVein*.16+blueFlameGlow*.22;
-    shade=(flameA*flameB)*.10+(flameWarp-.5)*.16;
+    // 09 — branching caustic-like light networks
+    float a=sin(q.x*15.0+n*5.0+drift);
+    float b=sin(q.y*18.0-fine*4.0-drift*.7);
+    float net=abs(a*b);
+    structure=1.0-smoothstep(.08,.42,net);
+    highlight=pow(1.0-smoothstep(.025,.16,net),2.0);
+    shade=(a*b)*.12;
   }else if(style<9.5){
     // 10 — thick viscous folds and soft ridges
     float fold=fbm(q*vec2(4.0,5.0)+vec2(sin(q.y*3.0),cos(q.x*3.0))*1.4+vec2(drift*.2,-drift*.4));
@@ -255,19 +247,6 @@ void main(){
   liquid+=skyReflection*(highlight*.075+broadReflection*.24);
   // Retain the normal specular response for other studies; Glacier gets focused glints below.
   liquid+=sunReflection*(specular*.34+highlight*.055)*(1.0-glassStudy*.88);
-  float blueFlameStudy=step(7.5,style)*(1.0-step(8.5,style));
-  if(blueFlameStudy>.5){
-    // Deep cobalt body with layered cyan-blue light travelling through the veins.
-    vec3 flameDeep=vec3(.006,.025,.105);
-    vec3 flameMid=vec3(.012,.095,.30);
-    vec3 flameCyan=vec3(.12,.58,.95);
-    liquid=mix(liquid,flameDeep,.52);
-    float flameFacing=clamp(dot(normal,halfDir),0.0,1.0);
-    float flamePulse=.84+.16*sin(t*1.7+blueFlameGlow*5.0);
-    liquid+=flameMid*(blueFlameVein*.18+blueFlameGlow*.12);
-    liquid+=flameCyan*(blueFlameVein*.12+blueFlameGlow*.16)*flamePulse;
-    liquid+=vec3(.34,.72,1.0)*(pow(flameFacing,12.0)*.10);
-  }
   float caustic=pow(max(0.0,sin(q.x*9.0+fine*2.0)*sin(q.y*10.0-n*2.0)),2.2);
   liquid+=vec3(.20,.48,.47)*caustic*(.035+.065*(1.0-depthMix))*(1.0-glassStudy*.92);
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
