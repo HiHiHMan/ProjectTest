@@ -251,15 +251,9 @@ void main(){
   float broad=fbm(wq*vec2(4.0,3.1)+vec2(0.,-drift));
   float detail=fbm(wq*vec2(11.0,8.0)+vec2(drift*.22,-drift*1.6));
   float fine=fbm(wq*vec2(22.0,17.0)+vec2(-drift*.3,-drift*2.0));
-  // Broad, overlapping puff masses instead of a thin tapered smoke streak.
-  float center=(fbm(vec2(rise*2.4-drift*.22,1.7))-.5)*.34;
-  vec2 puffPoint=vec2(q.x-center,q.y);
-  float puffA=1.0-smoothstep(.22,.39,length(puffPoint-vec2(-.13,.22+sin(drift*.7)*.025)));
-  float puffB=1.0-smoothstep(.25,.43,length(puffPoint-vec2(.12,.53+sin(drift*.55+1.2)*.035)));
-  float puffC=1.0-smoothstep(.23,.40,length(puffPoint-vec2(-.08,.86+sin(drift*.62+2.1)*.03)));
-  float puffD=1.0-smoothstep(.18,.34,length(puffPoint-vec2(.09,1.17+sin(drift*.48+2.8)*.025)));
-  float puffUnion=max(max(puffA,puffB),max(puffC,puffD));
-  float body=puffUnion;
+  float width=mix(.44,.075,smoothstep(.02,.98,rise));
+  float center=(fbm(vec2(rise*3.2-drift*.35,1.7))-.5)*.48;
+  float body=1.0-smoothstep(width*.45,width*1.8,abs(p.x-center));
   float field=broad,structure=detail,wisps=0.0;
   if(style<.5){
     // 01 Cumulus: stacked rounded billows
@@ -286,7 +280,7 @@ void main(){
     // 06 Ribbons: narrow vertical streamers
     float v=sin(wq.x*12.+sin(wq.y*5.-drift)*2.5+broad*5.); field=.5+.5*v;
     structure=1.-smoothstep(.04,.28,abs(v)); wisps=pow(max(0.,v),5.)*.2;
-    body=1.-smoothstep(aspect*.18,aspect*.95,abs(p.x-center+sin(rise*8.-drift)*.09));
+    body=1.-smoothstep(width*.18,width*.95,abs(p.x-center+sin(rise*8.-drift)*.09));
   }else if(style<6.5){
     // 07 Mushroom: broad cap above a thin stem
     float cap=exp(-pow((rise-.72)/.2,2.))*exp(-pow((p.x-center)/.34,2.));
@@ -304,7 +298,7 @@ void main(){
     // 10 Braids: twin twisting columns
     float v=sin(wq.x*16.+sin(wq.y*8.-drift)*2.); field=.5+.5*v;
     structure=1.-smoothstep(.03,.3,abs(v)); wisps=pow(1.-smoothstep(.01,.08,abs(v)),2.)*.16;
-    body=1.-smoothstep(aspect*.25,aspect*1.1,abs(p.x-center-sin(rise*10.)*.11));
+    body=1.-smoothstep(width*.25,width*1.1,abs(p.x-center-sin(rise*10.)*.11));
   }else if(style<10.5){
     // 11 Particles: granular ash suspended in air
     float grain=noise(floor(wq*vec2(75.,58.))); field=fbm(wq*5.);
@@ -313,13 +307,11 @@ void main(){
     // 12 Tendrils: separated curling wisps
     float v=sin(wq.x*10.+sin(wq.y*5.-drift)*4.+broad*8.); field=.5+.5*v;
     structure=smoothstep(.25,.78,field); wisps=pow(max(0.,v),5.)*.3;
-    body=1.-smoothstep(aspect*.15,aspect*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
+    body=1.-smoothstep(width*.15,width*1.45,abs(p.x-center+sin(rise*12.-drift)*.17));
   }
   float source=exp(-pow(p.x/.22,2.))*smoothstep(.01,.2,rise);
-  float clumpNoise=fbm(wq*vec2(8.5,9.5)+vec2(drift*.16,-drift*.72));
-  float clumpEdge=smoothstep(.27,.72,clumpNoise);
-  float density=body*clamp(.52+clumpEdge*.42+structure*.12,0.,1.)*smoothstep(0.,.08,rise);
-  density=clamp(density*(.72+detail*.22)+wisps*.22+source*.08,0.,.82);
+  float density=body*smoothstep(.16,.58,field)*smoothstep(0.,.1,rise);
+  density=clamp(density*(.58+structure*.38)+wisps+source*.12,0.,.82);
   float rim=pow(max(0.,fine-.58),2.)*.22;
   vec3 smokeBase=vec3(.055,.105,.125),smokeLight=vec3(.66,.79,.81);
   float shade=clamp(.22+structure*.48+detail*.18+rim,0.,1.);
