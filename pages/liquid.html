@@ -281,6 +281,8 @@ void main(){
   liquid+=vec3(.20,.48,.47)*caustic*(.035+.065*(1.0-depthMix))*(1.0-glassStudy*.92);
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
+  float roseBeachReveal=0.0;
+  vec3 roseDrySandColor=vec3(.96,.84,.68);
   float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
   if(roseStudy>.5){
     // Rose Quartz: clear tropical water over a diagonal, gently curved sandy shoreline.
@@ -301,9 +303,15 @@ void main(){
       +(coastNoise-.5)*.050
       +(coastDetail-.5)*.018;
 
-    // Sand remains visible through the shallows, then gradually disappears with water depth.
+    // Reveal a dry beach below the wash line; this region is sand, not a translucent water layer.
+    float shoreY=horizon+shoreLine*(1.0-horizon);
+    float beachEdge=shoreY+(coastDetail-.5)*.004;
+    roseBeachReveal=1.0-smoothstep(beachEdge-.105,beachEdge-.035,uv.y);
+    roseDrySandColor=vec3(.96,.84,.69)+(sandGrain-.5)*.045+sandRidge*.008;
+
+    // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
-    float waterCover=mix(.16,.96,smoothstep(shoreLine-.065,shoreLine+.22,depth));
+    float waterCover=.96*smoothstep(shoreLine-.11,shoreLine+.06,depth);
 
     // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
     vec3 clearWater=vec3(.686,.984,.976); // #AEFBF9
@@ -318,7 +326,7 @@ void main(){
     float causticA=sin(seabedQ.x*8.5+seabedQ.y*6.0+sandGrain*2.0-drift*.36);
     float causticB=sin(seabedQ.y*10.5-seabedQ.x*3.8+fine*1.7+drift*.28);
     float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
-    liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility;
+    liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility*waterCover;
 
     // Small shells stay subdued beneath the clear water and on the wet sand.
     vec2 shellCenters[3]=vec2[3](vec2(.29,.43),vec2(.68,.61),vec2(.48,.78));
@@ -461,8 +469,10 @@ void main(){
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
   vec3 distant=vec3(.12,.34,.39);
   color=mix(distant,liquid,water);
-  color+=horizonLight*skyReflection*.32;
-  alpha=max(water*.98,horizonLight*.9);
+  // The lower beach remains fully opaque and sandy, even beyond the water mask.
+  color=mix(color,roseDrySandColor,roseBeachReveal);
+  color+=horizonLight*skyReflection*.32*(1.0-roseBeachReveal);
+  alpha=max(max(water*.98,horizonLight*.9),roseBeachReveal);
  }else{
   // Twelve smoke structures share one monochrome palette; geometry drives each variation.
   float style=floor(mod(uStyle,13.0));
