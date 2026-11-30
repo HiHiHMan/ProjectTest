@@ -299,7 +299,7 @@ void main(){
       float shellShape=shellRadius/shellSize;
       float shellEdge=1.0-smoothstep(.82,1.0,shellShape);
       float shellRibs=.5+.5*cos(shellAngle*10.0+shellShape*2.2);
-      float shellCenter=smoothstep(.72,.12,shellShape);
+      float shellCenter=1.0-smoothstep(.12,.72,shellShape);
       vec3 shellBase=mix(vec3(.72,.54,.36),vec3(.96,.87,.70),shellRibs*.42+shellCenter*.24);
       float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.12;
       liquid=mix(liquid,liquid*.78,shellShadow);
