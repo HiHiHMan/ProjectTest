@@ -333,6 +333,22 @@ void main(){
     clearWater=mix(clearWater,vec3(.004,.471,.549),smoothstep(.58,.80,depth)); // #01788C
     clearWater=mix(clearWater,vec3(.004,.333,.475),smoothstep(.78,1.0,depth)); // #015579
     liquid=mix(sandColor,clearWater,waterCover);
+
+    // Broad traveling swells move visibly through the water, not only through the foam.
+    // Their curved bands drift toward the shoreline and continuously reshape.
+    float swellPhase=seabedQ.y*8.2
+      +sin(seabedQ.x*3.1+drift*.62)*1.25
+      +sin(seabedQ.x*6.0-seabedQ.y*2.2+drift*.38)*.42
+      -drift*1.85;
+    float swellWave=sin(swellPhase);
+    float swellCrest=smoothstep(.12,.92,swellWave);
+    float swellTrough=smoothstep(-.92,-.12,swellWave);
+    vec3 movingCrest=clearWater*1.24+vec3(.025,.075,.075);
+    vec3 movingTrough=clearWater*.70;
+    vec3 movingWater=mix(movingTrough,movingCrest,swellCrest);
+    movingWater=mix(movingWater,clearWater*.88,swellTrough*.38);
+    liquid=mix(liquid,movingWater,waterCover*.88);
+
     // A thin sheet of shallow turquoise water will wash over the dry beach during each surge.
     roseWashColor=mix(roseDrySandColor,clearWater,.38);
 
