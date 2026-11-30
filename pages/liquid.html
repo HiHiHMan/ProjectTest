@@ -22,7 +22,6 @@ h1{margin:0;font-size:clamp(42px,7vw,76px);letter-spacing:-.07em;line-height:1}
 .card:hover{transform:translateY(-3px);border-color:#a78bfa77}
 .art{height:auto;min-height:0;flex:1 1 auto;position:relative;overflow:hidden;isolation:isolate;border-radius:13px 13px 0 0;background:radial-gradient(ellipse at 50% 45%,#182033,#070910 72%)}
 .liquid-layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
-.art::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='140' viewBox='0 0 180 140'%3E%3Cg fill='none' stroke='%23fff' stroke-width='.8' stroke-linecap='round' opacity='.72'%3E%3Cpath d='M-24 26 C8 2 30 2 56 25 S103 49 130 25 S166 1 204 24'/%3E%3Cpath d='M-24 42 C8 18 30 18 56 41 S103 65 130 41 S166 17 204 40'/%3E%3Cpath d='M-24 58 C8 34 30 34 56 57 S103 81 130 57 S166 33 204 56'/%3E%3Cpath d='M-24 74 C8 50 30 50 56 73 S103 97 130 73 S166 49 204 72'/%3E%3Cpath d='M-24 90 C8 66 30 66 56 89 S103 113 130 89 S166 65 204 88'/%3E%3Cpath d='M-24 106 C8 82 30 82 56 105 S103 129 130 105 S166 81 204 104'/%3E%3C/g%3E%3C/svg%3E");background-size:180px 140px;background-repeat:repeat;mix-blend-mode:screen}
 .number{position:absolute;z-index:6;left:10px;top:10px;padding:4px 6px;border:1px solid #ffffff20;border-radius:5px;background:#080a12a8;color:#c1c8d7;font:9px ui-monospace,monospace}
 .info{position:relative;z-index:6;padding:12px 13px 14px;background:linear-gradient(145deg,#171a25,#0c0f16)}.info h2{font-size:13px;margin:0 0 5px}.info p{font-size:10px;line-height:1.5;color:#8f98aa;margin:0;min-height:30px}
 footer{text-align:center;color:#687184;font-size:10px;margin-top:30px}
@@ -286,6 +285,20 @@ void main(){
     liquid+=sunReflection*(glimmer*.065+pow(waveFacing,15.0)*.032);
   }
 
+  if(style>7.5&&style<8.5){
+    // Blue Flame — faint white flowing filaments, like a delicate watermark over the blue surface.
+    vec2 markQ=q+flow*.34+vec2(drift*.08,-drift*.12);
+    float markWarp=fbm(markQ*vec2(3.2,4.1)+vec2(drift*.12,-drift*.16));
+    float markA=sin(markQ.x*13.0+markWarp*4.0+drift*.55);
+    float markB=sin(markQ.y*15.0-markWarp*3.5-drift*.42);
+    float whiteVeins=max(
+      1.0-smoothstep(.035,.19,abs(markA)),
+      1.0-smoothstep(.04,.20,abs(markB))
+    );
+    float softMask=smoothstep(.22,.72,fbm(markQ*vec2(5.0,6.0)+vec2(-drift*.18,drift*.2)));
+    float faintWatermark=whiteVeins*softMask;
+    liquid=mix(liquid,vec3(.88,.94,1.0),faintWatermark*.13);
+  }
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
   vec3 distant=vec3(.12,.34,.39);
   color=mix(distant,liquid,water);
