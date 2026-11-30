@@ -251,9 +251,9 @@ void main(){
         float rayX=exp(-pow(r.y/.018,2.0))*exp(-abs(r.x)*7.0);
         float rayY=exp(-pow(r.x/.018,2.0))*exp(-abs(r.y)*7.0);
         float halo=exp(-dot(r,r)*28.0);
-        float active=smoothstep(.66,.91,seed);
+        float activation=smoothstep(.66,.91,seed);
         float pulse=.22+.78*pow(.5+.5*sin(t*2.2+seed*6.283),2.0);
-        float star=(core*.95+(rayX+rayY)*.38+halo*.12)*active*pulse;
+        float star=(core*.95+(rayX+rayY)*.38+halo*.12)*activation*pulse;
         sparkle=max(sparkle,star);
       }
     }
