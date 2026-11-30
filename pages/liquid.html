@@ -399,14 +399,8 @@ void main(){
     // Omit the narrow continuous foam lip; keep only broad, broken foam masses and lace texture.
     float foamLip=0.0;
 
-    // Thin retreating washes leave curved foam traces on the wet sand.
-    float washA=1.0-smoothstep(.004,.019,abs(shoreDelta+(.047+sin(uv.x*31.0+drift*.68)*.010)));
-    float washB=1.0-smoothstep(.004,.016,abs(shoreDelta+(.092+sin(uv.x*24.0-drift*.52)*.012)));
-    float washNoise=fbm(vec2(uv.x*25.0-drift*.16,shoreDelta*34.0+drift*.25));
-    float backwash=(washA*.72+washB*.42)*smoothstep(.34,.68,washNoise);
-    backwash*=1.0-smoothstep(.105,.16,-shoreDelta);
-
-    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.42+backwash*.34,0.0,1.0);
+    // No retreating foam trails on the sand; retain only the active shoreline wash.
+    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.42,0.0,1.0);
     float foamShade=clamp(.34+lace*.24+foamLip*.28+foamBodyNoise*.18,0.0,1.0);
     vec3 seaFoam=mix(vec3(.67,.87,.86),vec3(.97,1.0,.98),foamShade);
     float foamLimit=1.0-smoothstep(movingFront+.18,movingFront+.34,depth);
