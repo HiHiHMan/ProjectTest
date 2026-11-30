@@ -196,17 +196,16 @@ void main(){
     float flowPattern=broadWave*.48+crossingWave*.32+fineWave*.20;
     float glassRidge=pow(max(0.0,flowPattern),7.0);
 
-    // Blend Blue Flame's branching caustic network into the layered water surface.
+    // Blend Blue Flame's branching pattern softly into the water, never as hard-edged streaks.
     float flameA=sin(glassQ.x*15.0+glassWarp*5.0+drift);
     float flameB=sin(glassQ.y*18.0-fine*4.0-drift*.7);
     float flameNetwork=abs(flameA*flameB);
-    float flameVeins=1.0-smoothstep(.08,.42,flameNetwork);
-    float flameGlint=pow(1.0-smoothstep(.025,.16,flameNetwork),2.0);
+    float flameVeins=1.0-smoothstep(.06,.58,flameNetwork);
 
     float waveStructure=.5+.5*flowPattern;
-    structure=mix(waveStructure,flameVeins,.28);
-    highlight=glassRidge*.25+flameGlint*.085;
-    shade=flowPattern*.22+(glassWarp-.5)*.14+(flameA*flameB)*.045;
+    structure=mix(waveStructure,flameVeins,.16);
+    highlight=glassRidge*.22;
+    shade=flowPattern*.22+(glassWarp-.5)*.14+(flameA*flameB)*.025;
   }else{
     // 12 — crosshatched micro-ripples, fine and densely layered
     float a=sin(q.x*36.0+q.y*8.0+fine*5.0-drift*2.0);
@@ -252,38 +251,26 @@ void main(){
   float crestFoam=smoothstep(.82,.97,textureValue)*smoothstep(.12,.48,highlight);
   liquid=mix(liquid,vec3(.78,.88,.85),crestFoam*.18*(1.0-glassStudy));
   if(glassStudy>.5){
-    // Wave light and shadow: ridges facing the sun brighten; troughs remain deep.
+    // Soft water shimmer follows wave reflections instead of fixed, sharp star points.
     float waveFacing=clamp(dot(normal,halfDir),0.0,1.0);
-    float reflectionHit=smoothstep(.68,.88,waveFacing);
+    float reflectionHit=smoothstep(.56,.86,waveFacing);
     float troughShadow=1.0-smoothstep(-.22,.06,shade);
-    float ridgeLight=.72+diffuse*.42+highlight*.22;
-    liquid*=ridgeLight*(1.0-troughShadow*.20);
-    liquid+=skyReflection*(reflectionHit*.10);
-    // Tiny star glints appear only where the wave normal reflects the light toward the viewer.
-    vec2 sparkleGrid=uv*vec2(8.0,4.8);
-    vec2 baseCell=floor(sparkleGrid);
-    float sparkle=0.0;
-    for(int gy=-1;gy<=1;gy++){
-      for(int gx=-1;gx<=1;gx++){
-        vec2 cell=baseCell+vec2(float(gx),float(gy));
-        float seed=hash(cell+vec2(uSeed*3.1,5.7));
-        vec2 jitter=vec2(hash(cell+vec2(2.1,7.7)),hash(cell+vec2(9.2,3.4)));
-        vec2 d=sparkleGrid-(cell+mix(vec2(.2),vec2(.8),jitter));
-        float angle=(hash(cell+vec2(13.4,2.8))-.5)*.85;
-        mat2 rot=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
-        vec2 r=rot*d;
-        float core=exp(-dot(r,r)*950.0);
-        float rayX=exp(-pow(r.y/.018,2.0))*exp(-abs(r.x)*7.0);
-        float rayY=exp(-pow(r.x/.018,2.0))*exp(-abs(r.y)*7.0);
-        float halo=exp(-dot(r,r)*28.0);
-        float activation=smoothstep(.66,.91,seed);
-        float pulse=.22+.78*pow(.5+.5*sin(t*2.2+seed*6.283),2.0);
-        float star=(core*.95+(rayX+rayY)*.38+halo*.12)*activation*pulse*reflectionHit;
-        sparkle=max(sparkle,star);
-      }
-    }
-    liquid+=sunReflection*(pow(waveFacing,18.0)*.16);
-    liquid+=vec3(.72,.88,1.0)*sparkle*.92;
+    float ridgeLight=.76+diffuse*.34+highlight*.18;
+    liquid*=ridgeLight*(1.0-troughShadow*.16);
+    liquid+=skyReflection*(reflectionHit*.085);
+
+    // Irregular, flowing glimmer patches with feathered edges and gentle twinkle.
+    float glimmerWarp=fbm(q*vec2(5.5,8.0)+flow*1.7+vec2(drift*.3,-drift*.42));
+    float glimmerGrain=fbm(q*vec2(21.0,14.0)+flow*2.2+vec2(drift*1.15,-drift*.9));
+    float glimmerBand=.5+.5*sin(q.y*19.0+q.x*6.0+glimmerWarp*8.0-drift*1.35);
+    float glimmerPatch=smoothstep(.55,.73,glimmerGrain)*smoothstep(.24,.78,glimmerBand);
+    float glimmerPulse=.76+.24*(.5+.5*sin(t*2.0+glimmerWarp*8.5));
+    float glimmer=glimmerPatch*reflectionHit*glimmerPulse;
+
+    // Wider soft reflection underneath the tiny moving highlights.
+    float reflectedSheen=pow(waveFacing,9.0)*(.035+.055*glimmerWarp);
+    liquid+=skyReflection*(glimmer*.20+reflectedSheen);
+    liquid+=sunReflection*(pow(waveFacing,16.0)*.055);
   }
 
   float horizonLight=exp(-pow((uv.y-horizon)/.009,2.0));
