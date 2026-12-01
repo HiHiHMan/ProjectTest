@@ -340,8 +340,8 @@ void main(){
     // One shared wave front drives both the foam and the shallow-water movement.
     float frontWarp=fbm(vec2(uv.x*13.0+drift*.085,depth*13.0-drift*.14));
     float wavePulse=.5+.5*sin(t*2.1+uv.x*2.6+coastNoise*2.2);
-    // Calm the run-up on both ends, with a gentler reach along the right shoreline.
-    float leftWaveDamp=mix(.45,.72,smoothstep(.0,.38,uv.x));
+    // Keep the left run-up restrained while allowing a higher wash on the right.
+    float leftWaveDamp=mix(.45,.90,smoothstep(.0,.38,uv.x));
     float waveRunup=.025+.095*pow(wavePulse,1.25)*leftWaveDamp;
     float movingFront=shoreLine-waveRunup+(frontWarp-.5)*(.030*leftWaveDamp)
       +sin(uv.x*27.0+drift*.42)*(.0045*leftWaveDamp);
@@ -533,12 +533,11 @@ void main(){
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
   // Seashells are composited after the beach so they remain visible on top of the sand.
-    vec2 shellCenters[12]=vec2[12](
-      vec2(.10,.055),vec2(.27,.085),vec2(.46,.060),vec2(.65,.095),
-      vec2(.85,.125),vec2(.94,.205),vec2(.17,.205),vec2(.38,.255),
-      vec2(.59,.185),vec2(.78,.285),vec2(.31,.345),vec2(.68,.365)
+    vec2 shellCenters[8]=vec2[8](
+      vec2(.10,.055),vec2(.46,.060),vec2(.65,.095),vec2(.94,.205),
+      vec2(.17,.205),vec2(.59,.185),vec2(.31,.345),vec2(.68,.365)
     );
-    for(int i=0;i<12;i++){
+    for(int i=0;i<8;i++){
       vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
       shellP.x+=sin(shellP.y*21.0+drift*.10+float(i))*.002;
       float shellAngle=atan(shellP.y,shellP.x);
