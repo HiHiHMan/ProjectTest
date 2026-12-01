@@ -339,9 +339,11 @@ void main(){
     // One shared wave front drives both the foam and the shallow-water movement.
     float frontWarp=fbm(vec2(uv.x*13.0+drift*.085,depth*13.0-drift*.14));
     float wavePulse=.5+.5*sin(t*2.1+uv.x*2.6+coastNoise*2.2);
-    float waveRunup=.025+.095*pow(wavePulse,1.25);
-    float movingFront=shoreLine-waveRunup+(frontWarp-.5)*.030
-      +sin(uv.x*27.0+drift*.42)*.0045;
+    // Calm the run-up on the far-left shoreline; restore full motion toward the right.
+    float leftWaveDamp=mix(.45,1.0,smoothstep(.0,.38,uv.x));
+    float waveRunup=.025+.095*pow(wavePulse,1.25)*leftWaveDamp;
+    float movingFront=shoreLine-waveRunup+(frontWarp-.5)*(.030*leftWaveDamp)
+      +sin(uv.x*27.0+drift*.42)*(.0045*leftWaveDamp);
 
     // Reveal a dry beach below the wash line; this region is sand, not a translucent water layer.
     // The visible sea/sand boundary follows the same advancing and retreating wave front.
