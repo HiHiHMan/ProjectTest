@@ -102,59 +102,48 @@ void main(){
  vec2 uv=vUv;float t=uTime*.32+uSeed*7.;float aspect=uResolution.x/uResolution.y;
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
- // Card 15: dry, fractured earth rendered as a continuous WebGL surface.
+ // Card 15: naturally moving intersecting ocean-surface wavelets.
  if(uMode<.5 && floor(mod(uStyle,15.0))>13.5){
-   vec2 groundP=vec2((uv.x-.5)*aspect,uv.y*1.55);
-   float groundTime=uTime*.025+uSeed*7.0;
-   vec2 warp=vec2(
-     fbm(groundP*vec2(2.1,2.8)+vec2(groundTime,-groundTime*.6)),
-     fbm(groundP*vec2(2.7,1.9)+vec2(-groundTime*.5,groundTime*.7))
+   float seaTime=uTime*.32+uSeed*7.0;
+   vec2 seaPlane=vec2((uv.x-.5)*aspect,uv.y*1.55);
+   // Slow, layered domain movement makes the wave paths bend and breathe.
+   vec2 seaWarp=vec2(
+     fbm(seaPlane*vec2(2.0,2.8)+vec2(seaTime*.16,-seaTime*.11)),
+     fbm(seaPlane*vec2(2.6,1.8)+vec2(-seaTime*.10,seaTime*.14))
    )-.5;
-   vec2 crackP=groundP*vec2(7.2,8.0)+warp*.72;
-   vec2 baseCell=floor(crackP);
-   vec2 localCell=fract(crackP);
-   float nearest=10.0;
-   float second=10.0;
-   vec2 nearestId=vec2(0.0);
-   for(int y=-1;y<=1;y++){
-     for(int x=-1;x<=1;x++){
-       vec2 offset=vec2(float(x),float(y));
-       vec2 id=baseCell+offset;
-       vec2 point=offset+vec2(hash(id),hash(id+vec2(19.1,7.7)))*.72+.14;
-       vec2 delta=localCell-point;
-       float d=dot(delta,delta);
-       if(d<nearest){
-         second=nearest;
-         nearest=d;
-         nearestId=id;
-       }else if(d<second){
-         second=d;
-       }
-     }
-   }
-   float edgeDistance=(sqrt(second)-sqrt(nearest))*.5;
-   float plate=smoothstep(.012,.052,edgeDistance);
-   float cellTone=hash(nearestId+vec2(4.7,13.2));
-   float rim=exp(-pow((edgeDistance-.075)/.055,2.0));
-   float fineGrain=fbm(crackP*vec2(5.0,6.0)+warp*2.0);
-   // Shared Rose Quartz palette, reinterpreted as cool mineral earth.
+   vec2 seaQ=seaPlane+seaWarp*.24;
+   float swellA=sin(seaQ.y*10.5+sin(seaQ.x*3.4+seaTime*.34)*1.25+seaTime*.62);
+   float swellB=sin(seaQ.x*8.2+sin(seaQ.y*4.6-seaTime*.27)*1.05-seaTime*.48);
+   float fineA=sin(seaQ.y*23.0+sin(seaQ.x*7.0+seaTime*.52)*.72+seaTime*1.05);
+   float fineB=sin(seaQ.x*19.0+sin(seaQ.y*6.5-seaTime*.43)*.62-seaTime*.82);
+   float broadWave=swellA*.48+swellB*.42;
+   float fineWave=fineA*.10+fineB*.10;
+   float waveHeight=broadWave+fineWave;
+   vec3 seaNormal=normalize(vec3(-dFdx(waveHeight)*1.45,-dFdy(waveHeight)*1.45,1.0));
+   vec3 lightDir=normalize(vec3(-.48,.62,.62));
+   vec3 viewDir=vec3(0.0,0.0,1.0);
+   vec3 halfDir=normalize(lightDir+viewDir);
+   float diffuse=clamp(dot(seaNormal,lightDir),0.0,1.0);
+   float specular=pow(max(dot(seaNormal,halfDir),0.0),30.0);
+   float broadReflection=pow(max(dot(seaNormal,halfDir),0.0),8.0);
+   // Narrow highlights follow the curved wave crests, not a stationary grid.
+   float crestA=pow(max(0.0,cos(seaQ.y*10.5+sin(seaQ.x*3.4+seaTime*.34)*1.25+seaTime*.62)),12.0);
+   float crestB=pow(max(0.0,cos(seaQ.x*8.2+sin(seaQ.y*4.6-seaTime*.27)*1.05-seaTime*.48)),13.0);
+   float crest=clamp(crestA*.55+crestB*.45,0.0,1.0);
+   float depth=clamp(uv.y*.72+(1.0-waveHeight)*.10,0.0,1.0);
    vec3 deep=vec3(.0039,.3333,.4745);      // #015579
    vec3 midDeep=vec3(.0039,.4706,.5490);   // #01788C
    vec3 mid=vec3(.0275,.6157,.6824);       // #079DAE
    vec3 shallow=vec3(.0431,.7216,.7490);   // #0BB8BF
    vec3 light=vec3(.5490,.8706,.8510);     // #8CDED9
    vec3 pearl=vec3(.6824,.9843,.9765);     // #AEFBF9
-   float groundDepth=clamp(uv.y*.72+fineGrain*.10,0.0,1.0);
-   vec3 earthColor=mix(deep,midDeep,smoothstep(0.0,.38,groundDepth));
-   earthColor=mix(earthColor,mid,smoothstep(.30,.68,groundDepth));
-   earthColor=mix(earthColor,shallow,smoothstep(.62,1.0,groundDepth));
-   earthColor*=.91+cellTone*.14;
-   earthColor*=.84+plate*.20;
-   // Dark recessed fissures and a fine raised edge around each dry polygon.
-   earthColor=mix(deep*.72,earthColor,plate);
-   earthColor=mix(earthColor,light,rim*.22);
-   earthColor+=pearl*(rim*rim*.07);
-   earthColor*=.94+fineGrain*.10;
+   vec3 seaColor=mix(shallow,mid,smoothstep(.08,.42,depth));
+   seaColor=mix(seaColor,midDeep,smoothstep(.40,.76,depth));
+   seaColor=mix(seaColor,deep,smoothstep(.72,1.0,depth));
+   seaColor*=.78+diffuse*.34;
+   seaColor=mix(seaColor,light,crest*.22);
+   seaColor+=light*(broadReflection*.15);
+   seaColor+=pearl*(specular*.34+crest*.045);
    float radiusPx=13.0*min(uResolution.y/180.0,1.35);
    float cornerMask=1.0;
    if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
@@ -165,7 +154,7 @@ void main(){
      vec2 delta=uv*uResolution-vec2(uResolution.x-radiusPx,uResolution.y-radiusPx);
      cornerMask=min(cornerMask,1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta)));
    }
-   outColor=vec4(earthColor,cornerMask);
+   outColor=vec4(seaColor,cornerMask);
    return;
  }
  if(uMode<.5){
