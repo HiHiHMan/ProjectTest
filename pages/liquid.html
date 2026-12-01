@@ -500,24 +500,31 @@ void main(){
     liquid+=vec3(.5490,.8706,.8510)*(broadReflection*.075+highlight*.022)*roseWaterSurface;
 
     if(style>11.5&&style<12.5){
-    // Broad irregular foam net across the full water surface.
-    vec2 foamNetQ=roseSurfaceQ*vec2(10.5,11.8);
-    float foamNetWarpA=fbm(roseSurfaceQ*vec2(3.1,4.0)+vec2(drift*.13,-drift*.16));
-    float foamNetWarpB=fbm(roseSurfaceQ*vec2(5.4,3.3)+vec2(-drift*.19,drift*.14));
+    // Organic foam filaments: uneven spacing, flowing bends and naturally broken edges.
+    vec2 foamNetBase=roseSurfaceQ*vec2(10.5,11.8);
+    float foamNetWarpA=fbm(roseSurfaceQ*vec2(2.7,3.6)+vec2(drift*.12,-drift*.15));
+    float foamNetWarpB=fbm(roseSurfaceQ*vec2(4.8,2.9)+vec2(-drift*.17,drift*.13));
+    float foamNetWarpC=fbm(roseSurfaceQ*vec2(7.1,5.3)+vec2(drift*.21,drift*.18));
+    vec2 foamNetQ=foamNetBase;
     foamNetQ+=vec2(
-      (foamNetWarpA-.5)*2.6+sin(roseSurfaceQ.y*3.1+drift*.22)*.62,
-      (foamNetWarpB-.5)*2.4+sin(roseSurfaceQ.x*2.7-drift*.19)*.58
+      (foamNetWarpA-.5)*3.8+sin(foamNetBase.y*.31+foamNetWarpB*3.2+drift*.2)*.92,
+      (foamNetWarpB-.5)*3.5+sin(foamNetBase.x*.27+foamNetWarpA*2.8-drift*.17)*.86
     );
-    float foamNetX=abs(sin(foamNetQ.x+sin(foamNetQ.y*.42+foamNetWarpA*2.4)*.24));
-    float foamNetY=abs(sin(foamNetQ.y+sin(foamNetQ.x*.38+foamNetWarpB*2.1)*.22));
-    float foamNetWidthX=.105+.075*fbm(foamNetQ*vec2(.34,.51)+vec2(drift*.08,-drift*.11));
-    float foamNetWidthY=.095+.085*fbm(foamNetQ*vec2(.48,.31)+vec2(-drift*.10,drift*.07));
+    foamNetQ+=vec2(
+      sin(foamNetQ.y*.19+foamNetWarpC*5.0)*.34,
+      sin(foamNetQ.x*.17+foamNetWarpC*4.2)*.31
+    );
+    float foamNetX=abs(sin(foamNetQ.x+sin(foamNetQ.y*.37+foamNetWarpA*3.1)*.31+sin(foamNetQ.y*.13)*.12));
+    float foamNetY=abs(sin(foamNetQ.y+sin(foamNetQ.x*.33+foamNetWarpB*2.7)*.29+sin(foamNetQ.x*.15)*.11));
+    float foamNetWidthX=.075+.13*fbm(foamNetQ*vec2(.29,.43)+vec2(drift*.07,-drift*.09));
+    float foamNetWidthY=.07+.14*fbm(foamNetQ*vec2(.41,.27)+vec2(-drift*.09,drift*.06));
     float foamNetLines=max(
-      1.0-smoothstep(foamNetWidthX,foamNetWidthX+.105,foamNetX),
-      1.0-smoothstep(foamNetWidthY,foamNetWidthY+.115,foamNetY)
+      1.0-smoothstep(foamNetWidthX,foamNetWidthX+.12,foamNetX),
+      1.0-smoothstep(foamNetWidthY,foamNetWidthY+.13,foamNetY)
     );
-    float foamNetBreak= smoothstep(.22,.48,fbm(foamNetQ*vec2(.72,.83)+vec2(drift*.16,-drift*.12)));
-    float foamNetAmount=foamNetLines*mix(.52,1.0,foamNetBreak)*roseWaterSurface;
+    float foamNetBreak=smoothstep(.30,.67,fbm(foamNetQ*vec2(.63,.76)+vec2(drift*.15,-drift*.11)));
+    float foamNetFilament= mix(.42,1.0,fbm(foamNetQ*vec2(.18,.22)+vec2(-drift*.05,drift*.04)));
+    float foamNetAmount=foamNetLines*foamNetBreak*foamNetFilament*roseWaterSurface;
     liquid=mix(liquid,vec3(.79,.94,.91),foamNetAmount*.34);
     }
   }
