@@ -297,7 +297,7 @@ void main(){
   float sandGrain=0.5;
   float sandRidge=0.0;
   vec3 roseDrySandColor=vec3(.84,.75,.57);
-  vec3 roseWetSandColor=vec3(.58,.52,.40);
+  vec3 roseWetSandColor=vec3(.75,.68,.53);
   vec3 roseWashColor=vec3(.62,.79,.70);
   vec3 roseFoamColor=vec3(.96,.99,.97);
   float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
@@ -356,7 +356,7 @@ void main(){
 
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
     float inlandFromShore=max(0.0,beachEdge-uv.y);
-    roseWetSandMask=0.0; // Disable the broad dark wet-sand shadow beside advancing foam.
+    roseWetSandMask=(1.0-smoothstep(.018,.15,inlandFromShore))*roseBeachReveal;
 
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
@@ -528,8 +528,8 @@ void main(){
   color=liquid;
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
   color=mix(color,roseDrySandColor,roseBeachReveal);
-  // Damp sand is darker and warmer than dry sand, with a soft irregular transition.
-  // Broad wet-sand darkening disabled to prevent a shadow-like patch connected to the foam.
+  // A faint, narrow damp-sand trace remains behind the receding water.
+  color=mix(color,roseWetSandColor,roseWetSandMask*.16);
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   // Wet-sand water-shadow overlay removed; the beach keeps its natural sand color.
   // Seashells are composited after the beach so they remain visible on top of the sand.
