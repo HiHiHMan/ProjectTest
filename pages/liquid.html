@@ -36,10 +36,10 @@ footer{text-align:center;color:#687184;font-size:10px;margin-top:30px}
 </head>
 <body>
 <main class="page">
-<div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–26</span></div>
-<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-six material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Liquid uses natural water tones with depth, reflected sky and directional sunlight; smoke keeps its own restrained palette. Surface structure remains the focus.</p><div class="meta"><span>26 EXPERIMENTS</span><span>13 LIQUID / 13 SMOKE</span><span>NATURAL WATER LIGHTING</span><span>REALTIME WEBGL 2</span></div></header>
+<div class="topline"><a class="back" href="../index.html">← ProjectTest</a><span class="back">MATERIAL STUDIES / 01–28</span></div>
+<header><p class="eyebrow">Side-view material studies</p><h1>Liquid <span class="amp">&</span> Smoke</h1><p class="intro">Twenty-eight material studies focused on texture, shape and motion. Liquid uses an elevated top-side view; smoke rises in a side view. Liquid uses natural water tones with depth, reflected sky and directional sunlight; smoke keeps its own restrained palette. Surface structure remains the focus.</p><div class="meta"><span>28 EXPERIMENTS</span><span>15 LIQUID / 13 SMOKE</span><span>NATURAL WATER LIGHTING</span><span>REALTIME WEBGL 2</span></div></header>
 <div class="section-head"><strong>VISUAL COLLECTION</strong><small>TEXTURE · DEPTH · REFLECTION · LIGHT</small></div>
-<nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>26</i></button><button data-filter="liquid">Liquid <i>13</i></button><button data-filter="smoke">Smoke <i>13</i></button></nav>
+<nav class="filters" aria-label="Filter visual studies"><button class="active" data-filter="all">All studies <i>28</i></button><button data-filter="liquid">Liquid <i>15</i></button><button data-filter="smoke">Smoke <i>13</i></button></nav>
 <section class="liquid-grid" id="liquid-grid" aria-label="Liquid effects"></section>
 <footer>ProjectTest · Liquid & Smoke visual experiments</footer>
 </main>
@@ -59,6 +59,7 @@ const studies=[
 ["Copper Wave","#d97706 #fca5a5 #431407","liquid","Copper Ripples"],
 ["Glacier Glass","#bae6fd #60a5fa #64748b","liquid","Glass Caustics"],
 ["Prism Fluid","#f0abfc #67e8f9 #fde68a","liquid","Prismatic Swirl"],
+["House Wave","#AEFBF9 #8CDED9 #0BB8BF #079DAE #01788C #015579","liquid","Repeating triangular wave crests"],
 ["Violet Haze","#9b8cff #c4b5fd #4338ca","smoke","Violet Drift"],
 ["Ember Plume","#ff9a56 #f05a28 #5b2020","smoke","Rising Embers"],
 ["Rose Incense","#f5b5c8 #c77d9b #633b64","smoke","Soft Incense"],
@@ -107,7 +108,7 @@ void main(){
   // Fade the water in gradually across a broad transition; avoid a defined shoreline edge.
   float water=smoothstep(horizon-.025,horizon+.105,uv.y);
   float depth=clamp((uv.y-horizon)/(1.0-horizon),0.0,1.0);
-  float style=floor(mod(uStyle,14.0));
+  float style=floor(mod(uStyle,15.0));
   // Non-beach liquid fills the full canvas with a continuous depth gradient.
   // Keep Rose Quartz's original shoreline-relative depth so its beach composition stays intact.
   if(style<3.5||(style>4.5&&style<11.5)) depth=uv.y;
@@ -255,7 +256,7 @@ void main(){
     structure=.5+.5*crosshatch;
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
-  }else{
+  }else if(style<13.5){
     // Rose Quartz Prism (05.6) uses the same wave geometry as Prism Fluid.
     float prismFine=fbm(q*vec2(12.0,15.0)+flow*1.2+vec2(drift*.7,-drift*.5));
     float a=sin(q.x*36.0+q.y*8.0+prismFine*5.0-drift*2.0);
@@ -264,6 +265,18 @@ void main(){
     structure=.5+.5*crosshatch;
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
+  }else{
+    // 15 — repeated house-shaped triangular wave crests, drifting as a connected water surface.
+    vec2 houseQ=q+flow*.18;
+    float houseWarp=fbm(houseQ*vec2(2.1,3.4)+vec2(drift*.10,-drift*.16));
+    float housePhase=fract(houseQ.x*3.25+houseQ.y*.72+houseWarp*.16-drift*.20);
+    float roofPeak=1.0-abs(housePhase*2.0-1.0);
+    float roofLine=pow(max(0.0,roofPeak),1.35);
+    float secondary=1.0-abs(fract(houseQ.x*6.5+houseQ.y*1.38+houseWarp*.10-drift*.31)*2.0-1.0);
+    float crest=sin(houseQ.y*7.5+roofPeak*2.1+houseWarp*2.4-drift*.9);
+    structure=.20+.55*roofLine+.25*(.5+.5*crest);
+    highlight=pow(roofLine,8.0)*(.55+.45*max(0.0,crest));
+    shade=(roofLine-.5)*.24+(secondary-.5)*.09+(houseWarp-.5)*.12;
   }
   // Shared Rose Quartz palette: mint-lit turquoise shallows to deep blue-green.
   // Apply the fifth card's water tones consistently across every liquid study.
@@ -761,7 +774,7 @@ void main(){
 }`;
 function compile(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh}
 try{const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const pos=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);const loc=n=>gl.getUniformLocation(program,n);const U={resolution:loc('uResolution'),time:loc('uTime'),seed:loc('uSeed'),style:loc('uStyle'),mode:loc('uMode'),c1:loc('c1'),c2:loc('c2'),c3:loc('c3')};const cards=[...document.querySelectorAll('.art')].map((el,i)=>{const layer=document.createElement('canvas');layer.className='liquid-layer';layer.setAttribute('aria-hidden','true');el.prepend(layer);return{el,index:i,layer,ctx:layer.getContext('2d',{alpha:true})}});
-let dpr=1;function resize(){dpr=Math.min(window.devicePixelRatio||1,1.35)}window.addEventListener('resize',resize,{passive:true});resize();gl.disable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);let lastFrame=0;function render(now){if(now-lastFrame<33){requestAnimationFrame(render);return}lastFrame=now;gl.useProgram(program);gl.uniform1f(U.time,now*.001);cards.forEach(card=>{const i=card.index,r=card.el.getBoundingClientRect();if(r.width<=0||r.height<=0||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return;const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(card.layer.width!==w||card.layer.height!==h){card.layer.width=w;card.layer.height=h}if(glCanvas.width!==w||glCanvas.height!==h){glCanvas.width=w;glCanvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.seed,i*.173);gl.uniform1f(U.style,studies[i][2]==='smoke'?(i-1+13)%13:((i===3||i===10)?11:(i===5?12:i===6?13:(i<5?i:(i-2+12)%12))));gl.uniform1f(U.mode,studies[i][2]==='smoke'?1:0);gl.uniform3f(U.c1,.66,.79,.81);gl.uniform3f(U.c2,.34,.49,.52);gl.uniform3f(U.c3,.055,.105,.125);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.finish();card.ctx.clearRect(0,0,w,h);card.ctx.drawImage(glCanvas,0,0,w,h)});requestAnimationFrame(render)}requestAnimationFrame(render);
+let dpr=1;function resize(){dpr=Math.min(window.devicePixelRatio||1,1.35)}window.addEventListener('resize',resize,{passive:true});resize();gl.disable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);let lastFrame=0;function render(now){if(now-lastFrame<33){requestAnimationFrame(render);return}lastFrame=now;gl.useProgram(program);gl.uniform1f(U.time,now*.001);cards.forEach(card=>{const i=card.index,r=card.el.getBoundingClientRect();if(r.width<=0||r.height<=0||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return;const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(card.layer.width!==w||card.layer.height!==h){card.layer.width=w;card.layer.height=h}if(glCanvas.width!==w||glCanvas.height!==h){glCanvas.width=w;glCanvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.seed,i*.173);gl.uniform1f(U.style,studies[i][2]==='smoke'?(i-2+13)%13:(i===14?14:((i===3||i===10)?11:(i===5?12:i===6?13:(i<5?i:(i-2+12)%12)))));gl.uniform1f(U.mode,studies[i][2]==='smoke'?1:0);gl.uniform3f(U.c1,.66,.79,.81);gl.uniform3f(U.c2,.34,.49,.52);gl.uniform3f(U.c3,.055,.105,.125);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.finish();card.ctx.clearRect(0,0,w,h);card.ctx.drawImage(glCanvas,0,0,w,h)});requestAnimationFrame(render)}requestAnimationFrame(render);
 }catch(e){console.warn('Liquid shader fallback:',e);cards.forEach(card=>card.layer.remove());fallback()}}
 </script>
 </body></html>
