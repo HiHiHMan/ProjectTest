@@ -102,6 +102,50 @@ void main(){
  vec2 uv=vUv;float t=uTime*.32+uSeed*7.;float aspect=uResolution.x/uResolution.y;
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
+ // Card 15 has a standalone WebGL path, before any shared liquid geometry.
+ if(uMode<.5 && floor(mod(uStyle,15.0))>13.5){
+   float rowCoord=uv.y*5.0;
+   float rowIndex=floor(rowCoord);
+   float rowY=fract(rowCoord);
+   float houseX=uv.x*3.15-rowIndex*.19-t*.105;
+   float triangle=1.0-abs(fract(houseX)*2.0-1.0);
+   float crestHeight=.30+.64*triangle;
+   float waterBody=1.0-smoothstep(crestHeight-.012,crestHeight+.012,rowY);
+   float crestLine=1.0-smoothstep(.006,.026,abs(rowY-crestHeight));
+   float crestFoam=crestLine*(.48+.52*step(.16,fract(uv.x*9.0+rowIndex*.37-t*.035)));
+   float rowDepth=rowIndex/4.0;
+   float innerDepth=clamp(rowY/max(crestHeight,.001),0.0,1.0);
+   vec3 deep=vec3(.0039,.3333,.4745);
+   vec3 blue=vec3(.0039,.4706,.5490);
+   vec3 mid=vec3(.0275,.6157,.6824);
+   vec3 shallow=vec3(.0431,.7216,.7490);
+   vec3 light=vec3(.5490,.8706,.8510);
+   vec3 pearl=vec3(.6824,.9843,.9765);
+   vec3 waterColor=mix(pearl,shallow,smoothstep(.02,.34,innerDepth));
+   waterColor=mix(waterColor,mid,smoothstep(.28,.62,innerDepth));
+   waterColor=mix(waterColor,blue,smoothstep(.58,.88,innerDepth));
+   waterColor=mix(waterColor,deep,smoothstep(.82,1.0,innerDepth));
+   waterColor=mix(waterColor,deep,rowDepth*.30);
+   float faceLight=clamp((dFdx(triangle)*.5+.5)*.18+.82,.68,1.0);
+   waterColor*=faceLight;
+   waterColor=mix(waterColor,light,crestLine*.30);
+   waterColor=mix(waterColor,pearl,crestFoam*.42);
+   vec3 openSea=mix(deep,blue,uv.y*.42);
+   vec3 houseColor=mix(openSea,waterColor,waterBody);
+   houseColor=mix(houseColor,pearl,crestFoam*.48);
+   float radiusPx=13.0*min(uResolution.y/180.0,1.35);
+   float cornerMask=1.0;
+   if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
+     vec2 delta=uv*uResolution-vec2(radiusPx,uResolution.y-radiusPx);
+     cornerMask=1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta));
+   }
+   if(uv.x>1.0-radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
+     vec2 delta=uv*uResolution-vec2(uResolution.x-radiusPx,uResolution.y-radiusPx);
+     cornerMask=min(cornerMask,1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta)));
+   }
+   outColor=vec4(houseColor,cornerMask);
+   return;
+ }
  if(uMode<.5){
   // One restrained hue across every liquid study; variation comes from surface geometry.
   float horizon=0.19+0.012*sin(uv.x*8.0-t*.7)+0.006*sin(uv.x*17.0+t*.5);
@@ -592,43 +636,6 @@ void main(){
     float pearlSheen=.82+.18*(.5+.5*sin(drift*1.6+markWarp*5.0+warpFine*3.0));
     liquid=mix(liquid,vec3(.91,.96,1.0),whiteMesh*meshFade*pearlSheen*.105);
   }
-  // Card 15 — House Wave.
-  // A self-contained triangular ocean renderer: stacked horizontal bands,
-  // each with repeating peaked crests. No shared flow/noise/wave geometry.
-  if(style>13.5){
-    float houseRows=5.0;
-    float rowCoord=uv.y*houseRows;
-    float rowIndex=floor(rowCoord);
-    float rowY=fract(rowCoord);
-    float houseX=uv.x*3.15-rowIndex*.19-t*.105;
-    float triangle=1.0-abs(fract(houseX)*2.0-1.0);
-    float crestHeight=.30+.64*triangle;
-    float waterBody=1.0-smoothstep(crestHeight-.012,crestHeight+.012,rowY);
-    float crestLine=1.0-smoothstep(.006,.026,abs(rowY-crestHeight));
-    float crestFoam=crestLine*(.48+.52*step(.16,fract(uv.x*9.0+rowIndex*.37-t*.035)));
-    float rowDepth=rowIndex/(houseRows-1.0);
-    float innerDepth=clamp(rowY/max(crestHeight,.001),0.0,1.0);
-    vec3 houseDeep=vec3(.0039,.3333,.4745);
-    vec3 houseBlue=vec3(.0039,.4706,.5490);
-    vec3 houseMid=vec3(.0275,.6157,.6824);
-    vec3 houseShallow=vec3(.0431,.7216,.7490);
-    vec3 houseLight=vec3(.5490,.8706,.8510);
-    vec3 housePearl=vec3(.6824,.9843,.9765);
-    vec3 houseWater=mix(housePearl,houseShallow,smoothstep(.02,.34,innerDepth));
-    houseWater=mix(houseWater,houseMid,smoothstep(.28,.62,innerDepth));
-    houseWater=mix(houseWater,houseBlue,smoothstep(.58,.88,innerDepth));
-    houseWater=mix(houseWater,houseDeep,smoothstep(.82,1.0,innerDepth));
-    houseWater=mix(houseWater,houseDeep,smoothstep(0.0,1.0,rowDepth)*.30);
-    float faceLight=clamp((dFdx(triangle)*.5+.5)*.18+.82,.68,1.0);
-    houseWater*=faceLight;
-    houseWater=mix(houseWater,houseLight,crestLine*.30);
-    houseWater=mix(houseWater,housePearl,crestFoam*.42);
-    vec3 openSea=mix(houseDeep,houseBlue,smoothstep(.0,1.0,uv.y)*.42);
-    liquid=mix(openSea,houseWater,waterBody);
-    liquid=mix(liquid,housePearl,crestFoam*.48);
-    alpha=1.0;
-  }
-
   // Keep the area above the water fully transparent; only the liquid fades in.
   color=liquid;
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
