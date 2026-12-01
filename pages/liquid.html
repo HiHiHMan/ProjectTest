@@ -314,13 +314,10 @@ void main(){
     float roseLightHit=clamp(broadReflection*1.65+specular*.42,0.0,.42);
     liquid=mix(roseDepthColor,roseLit,roseLightHit*.48);
     liquid+=roseSunlit*(specular*.10);
-    vec2 seabedQ=q+flow*.10;
-    float sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
-    float sandRidge=sin(seabedQ.y*12.0+sin(seabedQ.x*4.0+drift*.08)*1.5);
-    float sandShade=(sandGrain-.5)*.105+sandRidge*.025;
-    vec3 wetSand=vec3(.43,.34,.23)+sandShade*.34;
-    vec3 paleSand=vec3(.72,.61,.45)+sandShade*.48;
-    vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
+    // Keep the Rose Quartz seabed free of the moving sand-noise/ridge texture.
+    vec3 wetSand=vec3(.43,.34,.23);
+    vec3 paleSand=vec3(.72,.61,.45);
+    vec3 sandColor=mix(wetSand,paleSand,.62);
 
     // The coast runs diagonally through the frame, with slow broad bends and smaller irregularities.
     float coastNoise=fbm(vec2(uv.x*5.8+drift*.045,uv.x*2.1-drift*.025));
@@ -344,12 +341,12 @@ void main(){
     float beachEdge=shoreY+(coastDetail-.5)*.004;
     // Keep the shoreline edge clean; avoid a broad blend that reads as a dark cast shadow.
     roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
-    roseDrySandColor=vec3(.76,.65,.48)+(sandGrain-.5)*.018+sandRidge*.004;
+    roseDrySandColor=vec3(.76,.65,.48);
 
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
     float inlandFromShore=max(0.0,beachEdge-uv.y);
     roseWetSandMask=(1.0-smoothstep(.055,.34,inlandFromShore))*roseBeachReveal;
-    roseWetSandColor=vec3(.49,.39,.27)+(sandGrain-.5)*.012;
+    roseWetSandColor=vec3(.49,.39,.27);
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
