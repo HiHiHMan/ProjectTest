@@ -391,7 +391,7 @@ void main(){
     float waterSheet=smoothstep(movingFront-.012,movingFront+.014,depth)
       *(1.0-smoothstep(shoreLine+.008,shoreLine+.045,depth));
     float dampTrail=exp(-pow((shoreDelta+.034)/.052,2.0));
-    roseWaveWash=clamp(max(waterSheet*.82,dampTrail*.12)*roseBeachReveal,0.0,1.0);
+    roseWaveWash=0.0; // Disable the wet-sand wash tint; retain the moving waterline and foam.
 
     // The main wash is broad and broken: dense white foam alternates with translucent gaps.
     float foamWidth=.078+(coastNoise-.5)*.018;
@@ -531,7 +531,7 @@ void main(){
   // Damp sand is darker and warmer than dry sand, with a soft irregular transition.
   // Broad wet-sand darkening disabled to prevent a shadow-like patch connected to the foam.
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
-  color=mix(color,roseWashColor,roseWaveWash);
+  // Wet-sand water-shadow overlay removed; the beach keeps its natural sand color.
   // Seashells are composited after the beach so they remain visible on top of the sand.
     vec2 shellCenters[8]=vec2[8](
       vec2(.10,.055),vec2(.46,.060),vec2(.65,.095),vec2(.94,.205),
