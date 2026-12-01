@@ -374,7 +374,11 @@ void main(){
     float retreatWidth=max(0.0,beachEdge-laggedBeachEdge);
     float wetTraceBand=smoothstep(laggedBeachEdge-.012,laggedBeachEdge+.012,uv.y)
       *(1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y));
-    roseWetSandMask=wetTraceBand*(1.0-smoothstep(.10,.20,retreatWidth));
+    // The dampest sand stays near the current shoreline; older exposed sand fades inland.
+    float wetnessProgress=clamp((uv.y-laggedBeachEdge)/max(retreatWidth,.001),0.0,1.0);
+    float wetnessFade=smoothstep(0.0,1.0,wetnessProgress);
+    roseWetSandMask=wetTraceBand*mix(.10,1.0,wetnessFade)
+      *(1.0-smoothstep(.10,.20,retreatWidth));
 
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
