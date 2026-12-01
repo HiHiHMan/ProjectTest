@@ -316,8 +316,8 @@ void main(){
     liquid+=roseSunlit*(specular*.10);
     vec2 seabedQ=q+flow*.10;
     float sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
-    float sandRidge=sin(seabedQ.y*12.0+sin(seabedQ.x*4.0+drift*.08)*1.5);
-    float sandShade=(sandGrain-.5)*.105+sandRidge*.025;
+    // Keep the seabed free of directional ridge patterns that can appear as streaks.
+    float sandShade=(sandGrain-.5)*.018;
     vec3 wetSand=vec3(.055,.065,.078)+sandShade*.34;
     vec3 paleSand=vec3(.105,.115,.128)+sandShade*.48;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
@@ -344,7 +344,7 @@ void main(){
     float beachEdge=shoreY+(coastDetail-.5)*.004;
     // Keep the shoreline edge clean; avoid a broad blend that reads as a dark cast shadow.
     roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
-    roseDrySandColor=vec3(.035,.042,.052)+(sandGrain-.5)*.018+sandRidge*.004;
+    roseDrySandColor=vec3(.035,.042,.052)+(sandGrain-.5)*.008;
 
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
     float inlandFromShore=max(0.0,beachEdge-uv.y);
@@ -434,7 +434,8 @@ void main(){
     // On the beach side, allow foam only in a narrow band beside the moving shoreline.
     // This prevents foam texture from drawing long streaks across the sand.
     float beachSide=max(0.0,-shoreDelta);
-    float shoreFoamMask=1.0-smoothstep(.012,.055,beachSide);
+    // Foam must remain on the water side; never let it draw onto the black sand.
+    float shoreFoamMask=smoothstep(0.0,.012,shoreDelta);
     roseFoamColor=seaFoam;
     roseBeachFoam=foamAmount*foamLimit*.94*shoreFoamMask;
     liquid=mix(liquid,seaFoam,roseBeachFoam);
