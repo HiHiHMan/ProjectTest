@@ -102,37 +102,56 @@ void main(){
  vec2 uv=vUv;float t=uTime*.32+uSeed*7.;float aspect=uResolution.x/uResolution.y;
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
- // Card 15 has a standalone WebGL path, before any shared liquid geometry.
+ // Card 15: a continuous animated WebGL water surface with sharp triangular crests.
  if(uMode<.5 && floor(mod(uStyle,15.0))>13.5){
-   float rowCoord=uv.y*5.0;
-   float rowIndex=floor(rowCoord);
-   float rowY=fract(rowCoord);
-   float houseX=uv.x*3.15-rowIndex*.19-t*.105;
-   float triangle=1.0-abs(fract(houseX)*2.0-1.0);
-   float crestHeight=.30+.64*triangle;
-   float waterBody=1.0-smoothstep(crestHeight-.012,crestHeight+.012,rowY);
-   float crestLine=1.0-smoothstep(.006,.026,abs(rowY-crestHeight));
-   float crestFoam=crestLine*(.48+.52*step(.16,fract(uv.x*9.0+rowIndex*.37-t*.035)));
-   float rowDepth=rowIndex/4.0;
-   float innerDepth=clamp(rowY/max(crestHeight,.001),0.0,1.0);
+   // Evaluate a continuous 2D wave field; no tiled rows or independent triangle sprites.
+   vec2 surface=vec2(uv.x*3.2,uv.y*2.25);
+   float time=uTime*.32+uSeed*7.0;
+   float phase=surface.x*6.2 + surface.y*1.35 - time*1.15;
+   float phase2=surface.x*3.1 - surface.y*2.0 - time*.72 + .8;
+   float phase3=surface.x*9.0 + surface.y*3.4 - time*1.55 + 1.7;
+   // Triangle profiles create the steep roof-like peaks, blended into one water body.
+   float tri1=1.0-abs(fract(phase/6.2831853)*2.0-1.0);
+   float tri2=1.0-abs(fract(phase2/6.2831853)*2.0-1.0);
+   float tri3=1.0-abs(fract(phase3/6.2831853)*2.0-1.0);
+   float height=tri1*.52+tri2*.25+tri3*.10;
+   height+=sin(phase*.5+surface.y*2.0)*.075;
+   // Derive lighting from the actual height field so crests shade like moving water.
+   float eps=.0035;
+   vec2 sx=vec2(eps,0.0), sy=vec2(0.0,eps);
+   float hx1=(1.0-abs(fract((phase+sx.x*6.2)/6.2831853)*2.0-1.0))*.52
+           +(1.0-abs(fract((phase2+sx.x*3.1)/6.2831853)*2.0-1.0))*.25
+           +(1.0-abs(fract((phase3+sx.x*9.0)/6.2831853)*2.0-1.0))*.10;
+   float hx0=(1.0-abs(fract((phase-sx.x*6.2)/6.2831853)*2.0-1.0))*.52
+           +(1.0-abs(fract((phase2-sx.x*3.1)/6.2831853)*2.0-1.0))*.25
+           +(1.0-abs(fract((phase3-sx.x*9.0)/6.2831853)*2.0-1.0))*.10;
+   float hy1=(1.0-abs(fract((phase+sy.y*1.35)/6.2831853)*2.0-1.0))*.52
+           +(1.0-abs(fract((phase2-sy.y*2.0)/6.2831853)*2.0-1.0))*.25
+           +(1.0-abs(fract((phase3+sy.y*3.4)/6.2831853)*2.0-1.0))*.10;
+   float hy0=(1.0-abs(fract((phase-sy.y*1.35)/6.2831853)*2.0-1.0))*.52
+           +(1.0-abs(fract((phase2+sy.y*2.0)/6.2831853)*2.0-1.0))*.25
+           +(1.0-abs(fract((phase3-sy.y*3.4)/6.2831853)*2.0-1.0))*.10;
+   vec3 normal=normalize(vec3(-(hx1-hx0)/(2.0*eps)*.16,
+                              -(hy1-hy0)/(2.0*eps)*.13,1.0));
+   float crest= smoothstep(.66,.86,height);
+   float trough=smoothstep(.12,.42,height);
    vec3 deep=vec3(.0039,.3333,.4745);
    vec3 blue=vec3(.0039,.4706,.5490);
    vec3 mid=vec3(.0275,.6157,.6824);
-   vec3 shallow=vec3(.0431,.7216,.7490);
-   vec3 light=vec3(.5490,.8706,.8510);
+   vec3 aqua=vec3(.0431,.7216,.7490);
    vec3 pearl=vec3(.6824,.9843,.9765);
-   vec3 waterColor=mix(pearl,shallow,smoothstep(.02,.34,innerDepth));
-   waterColor=mix(waterColor,mid,smoothstep(.28,.62,innerDepth));
-   waterColor=mix(waterColor,blue,smoothstep(.58,.88,innerDepth));
-   waterColor=mix(waterColor,deep,smoothstep(.82,1.0,innerDepth));
-   waterColor=mix(waterColor,deep,rowDepth*.30);
-   float faceLight=clamp((dFdx(triangle)*.5+.5)*.18+.82,.68,1.0);
-   waterColor*=faceLight;
-   waterColor=mix(waterColor,light,crestLine*.30);
-   waterColor=mix(waterColor,pearl,crestFoam*.42);
-   vec3 openSea=mix(deep,blue,uv.y*.42);
-   vec3 houseColor=mix(openSea,waterColor,waterBody);
-   houseColor=mix(houseColor,pearl,crestFoam*.48);
+   float depth=clamp(uv.y*.72+height*.28,0.0,1.0);
+   vec3 water=mix(deep,blue,smoothstep(.02,.52,depth));
+   water=mix(water,mid,smoothstep(.38,.78,depth));
+   water=mix(water,aqua,smoothstep(.68,1.0,depth));
+   float diffuse=clamp(dot(normal,normalize(vec3(-.42,.62,.78))),.48,1.0);
+   float spec=pow(max(dot(reflect(-normalize(vec3(-.42,.62,.78)),normal),vec3(0.,0.,1.)),0.0),22.0);
+   water*=diffuse;
+   water=mix(water,pearl,crest*.62);
+   water=mix(water,vec3(.549,.871,.851),spec*.52);
+   // Fine moving caustics follow the same travelling wave phase.
+   float caustic=pow(max(0.0,sin(phase*1.7+phase2*.42+sin(phase3)*.35)),18.0);
+   water+=vec3(.12,.23,.22)*caustic*(.12+crest*.24);
    float radiusPx=13.0*min(uResolution.y/180.0,1.35);
    float cornerMask=1.0;
    if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
@@ -143,7 +162,7 @@ void main(){
      vec2 delta=uv*uResolution-vec2(uResolution.x-radiusPx,uResolution.y-radiusPx);
      cornerMask=min(cornerMask,1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta)));
    }
-   outColor=vec4(houseColor,cornerMask);
+   outColor=vec4(water,cornerMask);
    return;
  }
  if(uMode<.5){
