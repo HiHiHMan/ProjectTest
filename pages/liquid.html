@@ -102,47 +102,59 @@ void main(){
  vec2 uv=vUv;float t=uTime*.32+uSeed*7.;float aspect=uResolution.x/uResolution.y;
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
- // Card 15: Prism Fluid's crosshatched wave field and prismatic palette, rendered as WebGL water.
+ // Card 15: dry, fractured earth rendered as a continuous WebGL surface.
  if(uMode<.5 && floor(mod(uStyle,15.0))>13.5){
-   float prismTime=uTime*.32+uSeed*7.0;
-   vec2 prismPlane=vec2((uv.x-.5)*aspect,uv.y*1.55);
-   float prismDrift=prismTime*.42;
-   vec2 prismFlow=vec2(
-     fbm(prismPlane*vec2(2.2,1.5)+vec2(prismDrift,-prismDrift*.38)),
-     fbm(prismPlane*vec2(2.0,2.7)+vec2(-prismDrift*.45,prismDrift*.28))
+   vec2 groundP=vec2((uv.x-.5)*aspect,uv.y*1.55);
+   float groundTime=uTime*.025+uSeed*7.0;
+   vec2 warp=vec2(
+     fbm(groundP*vec2(2.1,2.8)+vec2(groundTime,-groundTime*.6)),
+     fbm(groundP*vec2(2.7,1.9)+vec2(-groundTime*.5,groundTime*.7))
    )-.5;
-   vec2 prismQ=prismPlane+prismFlow*.22;
-   float prismN=fbm(prismQ*vec2(3.0,4.0)+vec2(-prismDrift*.3,prismDrift*.18));
-   float prismFine=fbm(prismQ*vec2(12.0,15.0)+prismFlow*1.2+vec2(prismDrift*.7,-prismDrift*.5));
-   // Same interwoven diagonal wave pattern as Prism Fluid.
-   float waveA=sin(prismQ.x*36.0+prismQ.y*8.0+prismFine*5.0-prismDrift*2.0);
-   float waveB=sin(prismQ.y*32.0-prismQ.x*10.0+prismN*5.0+prismDrift*1.7);
-   float crossWave=waveA*waveB;
-   float waveStructure=.5+.5*crossWave;
-   float waveHeight=waveStructure*.65+(waveA+waveB)*.07+prismN*.12;
-   vec3 prismNormal=normalize(vec3(-dFdx(waveHeight)*1.25,-dFdy(waveHeight)*1.15,1.0));
-   vec3 lightDir=normalize(vec3(-.48,.62,.62));
-   vec3 viewDir=vec3(0.0,0.0,1.0);
-   vec3 halfDir=normalize(lightDir+viewDir);
-   float diffuse=clamp(dot(prismNormal,lightDir),0.0,1.0);
-   float specular=pow(max(dot(prismNormal,halfDir),0.0),26.0);
-   float broadReflection=pow(max(dot(prismNormal,halfDir),0.0),7.0)*.16;
-   float prismDepth=clamp(uv.y*.68+(1.0-waveStructure)*.32,0.0,1.0);
-   // Shared Rose Quartz ocean palette used by the other liquid cards.
+   vec2 crackP=groundP*vec2(7.2,8.0)+warp*.72;
+   vec2 baseCell=floor(crackP);
+   vec2 localCell=fract(crackP);
+   float nearest=10.0;
+   float second=10.0;
+   vec2 nearestId=vec2(0.0);
+   for(int y=-1;y<=1;y++){
+     for(int x=-1;x<=1;x++){
+       vec2 offset=vec2(float(x),float(y));
+       vec2 id=baseCell+offset;
+       vec2 point=offset+vec2(hash(id),hash(id+vec2(19.1,7.7)))*.72+.14;
+       vec2 delta=localCell-point;
+       float d=dot(delta,delta);
+       if(d<nearest){
+         second=nearest;
+         nearest=d;
+         nearestId=id;
+       }else if(d<second){
+         second=d;
+       }
+     }
+   }
+   float edgeDistance=(sqrt(second)-sqrt(nearest))*.5;
+   float plate=smoothstep(.012,.052,edgeDistance);
+   float cellTone=hash(nearestId+vec2(4.7,13.2));
+   float rim=exp(-pow((edgeDistance-.075)/.055,2.0));
+   float fineGrain=fbm(crackP*vec2(5.0,6.0)+warp*2.0);
+   // Shared Rose Quartz palette, reinterpreted as cool mineral earth.
    vec3 deep=vec3(.0039,.3333,.4745);      // #015579
    vec3 midDeep=vec3(.0039,.4706,.5490);   // #01788C
    vec3 mid=vec3(.0275,.6157,.6824);       // #079DAE
    vec3 shallow=vec3(.0431,.7216,.7490);   // #0BB8BF
    vec3 light=vec3(.5490,.8706,.8510);     // #8CDED9
    vec3 pearl=vec3(.6824,.9843,.9765);     // #AEFBF9
-   vec3 prismColor=mix(shallow,mid,smoothstep(.08,.42,prismDepth));
-   prismColor=mix(prismColor,midDeep,smoothstep(.40,.76,prismDepth));
-   prismColor=mix(prismColor,deep,smoothstep(.72,1.0,prismDepth));
-   float interference=pow(abs(crossWave),10.0);
-   prismColor*=.68+diffuse*.42;
-   prismColor=mix(prismColor,light,interference*.20);
-   prismColor+=light*(broadReflection*.42);
-   prismColor+=pearl*(specular*.28);
+   float groundDepth=clamp(uv.y*.72+fineGrain*.10,0.0,1.0);
+   vec3 earthColor=mix(deep,midDeep,smoothstep(0.0,.38,groundDepth));
+   earthColor=mix(earthColor,mid,smoothstep(.30,.68,groundDepth));
+   earthColor=mix(earthColor,shallow,smoothstep(.62,1.0,groundDepth));
+   earthColor*=.91+cellTone*.14;
+   earthColor*=.84+plate*.20;
+   // Dark recessed fissures and a fine raised edge around each dry polygon.
+   earthColor=mix(deep*.72,earthColor,plate);
+   earthColor=mix(earthColor,light,rim*.22);
+   earthColor+=pearl*(rim*rim*.07);
+   earthColor*=.94+fineGrain*.10;
    float radiusPx=13.0*min(uResolution.y/180.0,1.35);
    float cornerMask=1.0;
    if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
@@ -153,7 +165,7 @@ void main(){
      vec2 delta=uv*uResolution-vec2(uResolution.x-radiusPx,uResolution.y-radiusPx);
      cornerMask=min(cornerMask,1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta)));
    }
-   outColor=vec4(prismColor,cornerMask);
+   outColor=vec4(earthColor,cornerMask);
    return;
  }
  if(uMode<.5){
