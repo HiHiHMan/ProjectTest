@@ -293,8 +293,8 @@ void main(){
   float roseWaveWash=0.0;
   float roseShellVisibility=0.0;
   float roseBeachFoam=0.0;
-  vec3 roseDrySandColor=vec3(.76,.65,.48);
-  vec3 roseWetSandColor=vec3(.49,.39,.27);
+  vec3 roseDrySandColor=vec3(.76,.65,.48)+(sandGrain-.5)*.018+sandRidge*.004;
+  vec3 roseWetSandColor=vec3(.49,.39,.27)+(sandGrain-.5)*.012;
   vec3 roseWashColor=vec3(.55,.78,.72);
   vec3 roseFoamColor=vec3(.96,.99,.97);
   float roseStudy=step(3.5,style)*(1.0-step(4.5,style));
@@ -314,10 +314,14 @@ void main(){
     float roseLightHit=clamp(broadReflection*1.65+specular*.42,0.0,.42);
     liquid=mix(roseDepthColor,roseLit,roseLightHit*.48);
     liquid+=roseSunlit*(specular*.10);
-    // Keep the Rose Quartz seabed free of the moving sand-noise/ridge texture.
-    vec3 wetSand=vec3(.43,.34,.23);
-    vec3 paleSand=vec3(.72,.61,.45);
-    vec3 sandColor=mix(wetSand,paleSand,.62);
+    // Fine, subtle seabed grain like the earlier Rose Quartz version.
+    vec2 seabedQ=q+flow*.10;
+    float sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
+    float sandRidge=sin(seabedQ.y*12.0+sin(seabedQ.x*4.0+drift*.08)*1.5);
+    float sandShade=(sandGrain-.5)*.105+sandRidge*.025;
+    vec3 wetSand=vec3(.43,.34,.23)+sandShade*.34;
+    vec3 paleSand=vec3(.72,.61,.45)+sandShade*.48;
+    vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
 
     // The coast runs diagonally through the frame, with slow broad bends and smaller irregularities.
     float coastNoise=fbm(vec2(uv.x*5.8+drift*.045,uv.x*2.1-drift*.025));
