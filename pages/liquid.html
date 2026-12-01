@@ -382,58 +382,25 @@ void main(){
       *(1.0-smoothstep(shoreLine+.008,shoreLine+.045,depth));
     roseWaveWash=clamp(waterSheet*.82,0.0,1.0);
 
-    // The main wash is broad and broken: dense white foam alternates with translucent gaps.
-    float foamWidth=.078+(coastNoise-.5)*.018;
-    float foamEnvelope=1.0-smoothstep(.012,foamWidth,abs(shoreDelta));
+    // Denser, wider broken foam patches along the waterline; keep the texture organic.
+    float foamWidth=.096+(coastNoise-.5)*.020;
+    float foamEnvelope=1.0-smoothstep(.004,foamWidth,abs(shoreDelta));
     float foamBodyNoise=fbm(vec2(uv.x*32.0+drift*.16,shoreDelta*48.0-drift*.30));
     float foamPocket=fbm(vec2(uv.x*18.0-drift*.11,shoreDelta*24.0+drift*.20));
-    float foamMass=foamEnvelope*(.22+.78*smoothstep(.27,.67,foamBodyNoise));
-    foamMass*=.72+.28*smoothstep(.24,.72,foamPocket);
-
-    // Irregular cellular foam: connected net-like rims with rounded bubble pockets.
-    vec2 laceQ=vec2(uv.x*43.0+drift*.13,shoreDelta*76.0-drift*.24);
-    float laceWarp=fbm(vec2(uv.x*21.0+drift*.10,shoreDelta*19.0-drift*.18));
-    laceQ+=vec2((laceWarp-.5)*2.4,(foamPocket-.5)*1.6);
-    vec2 cellId=floor(laceQ);
-    vec2 cellUv=fract(laceQ);
-    float nearestCell=10.0;
-    float secondCell=10.0;
-    float nearestRadius=.22;
-    for(int y=-1;y<=1;y++){
-      for(int x=-1;x<=1;x++){
-        vec2 neighbor=vec2(float(x),float(y));
-        vec2 id=cellId+neighbor;
-        vec2 center=neighbor+vec2(.5)+
-          (vec2(hash(id+uSeed),hash(id+uSeed+19.7))-.5)*.48;
-        float d=length(cellUv-center);
-        if(d<nearestCell){
-          secondCell=nearestCell;
-          nearestCell=d;
-          nearestRadius=.15+hash(id+37.1)*.13;
-        }else if(d<secondCell){
-          secondCell=d;
-        }
-      }
-    }
-    // Bright shared borders form the net; soft inner rings make each pocket read as a bubble.
-    float cellNet=1.0-smoothstep(.035,.105,secondCell-nearestCell);
-    float bubbleRim=1.0-smoothstep(.018,.048,abs(nearestCell-nearestRadius));
-    float lace=clamp(cellNet*.78+bubbleRim*.42,0.0,1.0);
-    lace*=foamEnvelope*smoothstep(.24,.58,foamPocket);
+    float foamMass=foamEnvelope*(.34+.66*smoothstep(.20,.62,foamBodyNoise));
+    foamMass*=.82+.18*smoothstep(.20,.68,foamPocket);
 
     // Disable the thin outer foam lip that can read as a straight white shoreline stripe.
     float foamLip=0.0;
 
-    // Keep the foam confined to the moving shoreline; remove thin backwash streaks on the sand.
-    float foamAmount=clamp(foamMass*.72+lace*.48+foamLip*.16,0.0,1.0);
-    float foamShade=clamp(.34+lace*.24+foamLip*.28+foamBodyNoise*.18,0.0,1.0);
+    // Increase foam coverage without adding cellular rings or net-like lines.
+    float foamAmount=clamp(foamMass*.90+foamLip*.16,0.0,1.0);
+    float foamShade=clamp(.34+foamBodyNoise*.18,0.0,1.0);
     vec3 seaFoam=mix(vec3(.67,.87,.86),vec3(.97,1.0,.98),foamShade);
     float foamLimit=1.0-smoothstep(movingFront+.18,movingFront+.34,depth);
-    // On the beach side, allow foam only in a narrow band beside the moving shoreline.
-    // This prevents foam texture from drawing long streaks across the sand.
-    float beachSide=max(0.0,-shoreDelta);
-    // Foam must remain on the water side; never let it draw onto the black sand.
-    float shoreFoamMask=smoothstep(0.0,.012,shoreDelta);
+    // Foam begins right at the waterline and reaches full strength just inside the water.
+    // Negative shoreDelta (sand side) remains completely excluded.
+    float shoreFoamMask=smoothstep(-.004,.006,shoreDelta);
     roseFoamColor=seaFoam;
     roseBeachFoam=foamAmount*foamLimit*.94*shoreFoamMask;
     liquid=mix(liquid,seaFoam,roseBeachFoam);
