@@ -59,7 +59,7 @@ const studies=[
 ["Copper Wave","#d97706 #fca5a5 #431407","liquid","Copper Ripples"],
 ["Glacier Glass","#bae6fd #60a5fa #64748b","liquid","Glass Caustics"],
 ["Prism Fluid","#f0abfc #67e8f9 #fde68a","liquid","Prismatic Swirl"],
-["House Wave","#AEFBF9 #8CDED9 #0BB8BF #079DAE #01788C #015579","liquid","Repeating triangular wave crests"],
+["House Wave","#AEFBF9 #8CDED9 #0BB8BF #079DAE #01788C #015579","liquid","Layered triangular ocean crests"],
 ["Violet Haze","#9b8cff #c4b5fd #4338ca","smoke","Violet Drift"],
 ["Ember Plume","#ff9a56 #f05a28 #5b2020","smoke","Rising Embers"],
 ["Rose Incense","#f5b5c8 #c77d9b #633b64","smoke","Soft Incense"],
@@ -266,17 +266,10 @@ void main(){
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
   }else{
-    // 15 — repeated house-shaped triangular wave crests, drifting as a connected water surface.
-    vec2 houseQ=q+flow*.18;
-    float houseWarp=fbm(houseQ*vec2(2.1,3.4)+vec2(drift*.10,-drift*.16));
-    float housePhase=fract(houseQ.x*3.25+houseQ.y*.72+houseWarp*.16-drift*.20);
-    float roofPeak=1.0-abs(housePhase*2.0-1.0);
-    float roofLine=pow(max(0.0,roofPeak),1.35);
-    float secondary=1.0-abs(fract(houseQ.x*6.5+houseQ.y*1.38+houseWarp*.10-drift*.31)*2.0-1.0);
-    float crest=sin(houseQ.y*7.5+roofPeak*2.1+houseWarp*2.4-drift*.9);
-    structure=.20+.55*roofLine+.25*(.5+.5*crest);
-    highlight=pow(roofLine,8.0)*(.55+.45*max(0.0,crest));
-    shade=(roofLine-.5)*.24+(secondary-.5)*.09+(houseWarp-.5)*.12;
+    // 15 — dedicated renderer below; do not borrow another study's surface geometry.
+    structure=.5;
+    highlight=0.0;
+    shade=0.0;
   }
   // Shared Rose Quartz palette: mint-lit turquoise shallows to deep blue-green.
   // Apply the fifth card's water tones consistently across every liquid study.
@@ -599,6 +592,43 @@ void main(){
     float pearlSheen=.82+.18*(.5+.5*sin(drift*1.6+markWarp*5.0+warpFine*3.0));
     liquid=mix(liquid,vec3(.91,.96,1.0),whiteMesh*meshFade*pearlSheen*.105);
   }
+  // Card 15 — House Wave.
+  // A self-contained triangular ocean renderer: stacked horizontal bands,
+  // each with repeating peaked crests. No shared flow/noise/wave geometry.
+  if(style>13.5){
+    float houseRows=5.0;
+    float rowCoord=uv.y*houseRows;
+    float rowIndex=floor(rowCoord);
+    float rowY=fract(rowCoord);
+    float houseX=uv.x*3.15-rowIndex*.19-t*.105;
+    float triangle=1.0-abs(fract(houseX)*2.0-1.0);
+    float crestHeight=.30+.64*triangle;
+    float waterBody=1.0-smoothstep(crestHeight-.012,crestHeight+.012,rowY);
+    float crestLine=1.0-smoothstep(.006,.026,abs(rowY-crestHeight));
+    float crestFoam=crestLine*(.48+.52*step(.16,fract(uv.x*9.0+rowIndex*.37-t*.035)));
+    float rowDepth=rowIndex/(houseRows-1.0);
+    float innerDepth=clamp(rowY/max(crestHeight,.001),0.0,1.0);
+    vec3 houseDeep=vec3(.0039,.3333,.4745);
+    vec3 houseBlue=vec3(.0039,.4706,.5490);
+    vec3 houseMid=vec3(.0275,.6157,.6824);
+    vec3 houseShallow=vec3(.0431,.7216,.7490);
+    vec3 houseLight=vec3(.5490,.8706,.8510);
+    vec3 housePearl=vec3(.6824,.9843,.9765);
+    vec3 houseWater=mix(housePearl,houseShallow,smoothstep(.02,.34,innerDepth));
+    houseWater=mix(houseWater,houseMid,smoothstep(.28,.62,innerDepth));
+    houseWater=mix(houseWater,houseBlue,smoothstep(.58,.88,innerDepth));
+    houseWater=mix(houseWater,houseDeep,smoothstep(.82,1.0,innerDepth));
+    houseWater=mix(houseWater,houseDeep,smoothstep(0.0,1.0,rowDepth)*.30);
+    float faceLight=clamp((dFdx(triangle)*.5+.5)*.18+.82,.68,1.0);
+    houseWater*=faceLight;
+    houseWater=mix(houseWater,houseLight,crestLine*.30);
+    houseWater=mix(houseWater,housePearl,crestFoam*.42);
+    vec3 openSea=mix(houseDeep,houseBlue,smoothstep(.0,1.0,uv.y)*.42);
+    liquid=mix(openSea,houseWater,waterBody);
+    liquid=mix(liquid,housePearl,crestFoam*.48);
+    alpha=1.0;
+  }
+
   // Keep the area above the water fully transparent; only the liquid fades in.
   color=liquid;
   // The lower beach remains fully opaque and sandy, even beyond the water mask.
