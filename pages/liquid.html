@@ -322,10 +322,10 @@ void main(){
     sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
     sandRidge=sin(seabedQ.y*12.0+sin(seabedQ.x*4.0+drift*.08)*1.5);
     float sandShade=(sandGrain-.5)*.105+sandRidge*.025;
-    roseDrySandColor=vec3(.84,.77,.64)+(sandGrain-.5)*.016+sandRidge*.003;
-    roseWetSandColor=vec3(.61,.52,.39)+(sandGrain-.5)*.010;
-    vec3 wetSand=vec3(.54,.45,.33)+sandShade*.30;
-    vec3 paleSand=vec3(.82,.75,.62)+sandShade*.42;
+    roseDrySandColor=vec3(.80,.78,.69)+(sandGrain-.5)*.014+sandRidge*.003;
+    roseWetSandColor=vec3(.55,.55,.47)+(sandGrain-.5)*.009;
+    vec3 wetSand=vec3(.48,.50,.43)+sandShade*.28;
+    vec3 paleSand=vec3(.78,.77,.68)+sandShade*.40;
     vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
 
     // The coast runs diagonally through the frame, with slow broad bends and smaller irregularities.
