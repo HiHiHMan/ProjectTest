@@ -501,7 +501,7 @@ void main(){
 
     if(style>11.5&&style<12.5){
     // Broad irregular foam net across the full water surface.
-    vec2 foamNetQ=roseSurfaceQ*vec2(7.2,8.1);
+    vec2 foamNetQ=roseSurfaceQ*vec2(10.5,11.8);
     float foamNetWarpA=fbm(roseSurfaceQ*vec2(3.1,4.0)+vec2(drift*.13,-drift*.16));
     float foamNetWarpB=fbm(roseSurfaceQ*vec2(5.4,3.3)+vec2(-drift*.19,drift*.14));
     foamNetQ+=vec2(
