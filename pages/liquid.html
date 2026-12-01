@@ -292,6 +292,7 @@ void main(){
   float roseBeachReveal=0.0;
   float roseWetSandMask=0.0;
   float roseWaveWash=0.0;
+  float roseShellVisibility=0.0;
   float roseBeachFoam=0.0;
   vec3 roseDrySandColor=vec3(.96,.84,.68);
   vec3 roseWetSandColor=vec3(.69,.51,.34);
@@ -353,6 +354,7 @@ void main(){
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
+    roseShellVisibility=sandVisibility;
     float waterCover=.99*smoothstep(movingFront-.012,movingFront+.012,depth);
 
     // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
@@ -377,39 +379,6 @@ void main(){
     float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
     liquid+=vec3(.28,.34,.23)*sandCaustic*.105*sandVisibility*waterCover*waterOpacity;
 
-    // A scattered collection of visible seashells: scallops, cockles and spiral shells.
-    vec2 shellCenters[8]=vec2[8](
-      vec2(.15,.70),vec2(.29,.43),vec2(.43,.82),vec2(.57,.57),
-      vec2(.72,.72),vec2(.86,.48),vec2(.34,.91),vec2(.79,.89)
-    );
-    for(int i=0;i<8;i++){
-      vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
-      shellP.x+=sin(shellP.y*21.0+drift*.10+float(i))*.002;
-      float shellAngle=atan(shellP.y,shellP.x);
-      float shellRadius=length(shellP*vec2(1.0,1.25));
-      float shellSize=(i==1||i==4)?.032:((i==6)?.025:.028);
-      float scallop=1.0;
-      if(i==0||i==3||i==6) scallop=.88+.12*cos(shellAngle*9.0);
-      float shellShape=shellRadius/(shellSize*scallop);
-      float shellEdge=1.0-smoothstep(.82,1.0,shellShape);
-      float ribCount=(i==0||i==3||i==6)?12.0:((i==2||i==5)?7.0:5.0);
-      float shellRibs=.5+.5*cos(shellAngle*ribCount+shellShape*2.2);
-      float shellCenter=1.0-smoothstep(.12,.72,shellShape);
-      vec3 paleShell=vec3(.97,.88,.73);
-      vec3 pinkShell=vec3(.78,.48,.43);
-      vec3 goldenShell=vec3(.78,.62,.39);
-      vec3 shellTint=(i==2||i==5)?pinkShell:((i==1||i==4)?goldenShell:paleShell);
-      vec3 shellBase=mix(shellTint,vec3(.99,.94,.83),shellRibs*.40+shellCenter*.24);
-      // Spiral grooves give selected shells a distinct conch-like appearance.
-      float spiralTarget=.10+.68*fract((shellAngle+3.14159)*.159);
-      float spiralLine=1.0-smoothstep(.018,.052,abs(shellShape-spiralTarget));
-      shellBase=mix(shellBase,vec3(.98,.91,.78),spiralLine*.72*float(i==2||i==5));
-      float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.14;
-      liquid=mix(liquid,liquid*.76,shellShadow*sandVisibility);
-      liquid=mix(liquid,shellBase,shellEdge*.96*sandVisibility);
-      float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
-      liquid=mix(liquid,vec3(1.0,.96,.88),shellLip*.58*sandVisibility);
-    }
 
     // The foam and water sheet share this moving edge.
     float shoreDelta=depth-movingFront;
@@ -561,6 +530,40 @@ void main(){
   color=mix(color,roseWetSandColor,roseWetSandMask*.42);
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
+  // Seashells are composited after the beach so they remain visible on top of the sand.
+    vec2 shellCenters[8]=vec2[8](
+      vec2(.15,.70),vec2(.29,.43),vec2(.43,.82),vec2(.57,.57),
+      vec2(.72,.72),vec2(.86,.48),vec2(.34,.91),vec2(.79,.89)
+    );
+    for(int i=0;i<8;i++){
+      vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
+      shellP.x+=sin(shellP.y*21.0+drift*.10+float(i))*.002;
+      float shellAngle=atan(shellP.y,shellP.x);
+      float shellRadius=length(shellP*vec2(1.0,1.25));
+      float shellSize=(i==1||i==4)?.032:((i==6)?.025:.028);
+      float scallop=1.0;
+      if(i==0||i==3||i==6) scallop=.88+.12*cos(shellAngle*9.0);
+      float shellShape=shellRadius/(shellSize*scallop);
+      float shellEdge=1.0-smoothstep(.82,1.0,shellShape);
+      float ribCount=(i==0||i==3||i==6)?12.0:((i==2||i==5)?7.0:5.0);
+      float shellRibs=.5+.5*cos(shellAngle*ribCount+shellShape*2.2);
+      float shellCenter=1.0-smoothstep(.12,.72,shellShape);
+      vec3 paleShell=vec3(.97,.88,.73);
+      vec3 pinkShell=vec3(.78,.48,.43);
+      vec3 goldenShell=vec3(.78,.62,.39);
+      vec3 shellTint=(i==2||i==5)?pinkShell:((i==1||i==4)?goldenShell:paleShell);
+      vec3 shellBase=mix(shellTint,vec3(.99,.94,.83),shellRibs*.40+shellCenter*.24);
+      // Spiral grooves give selected shells a distinct conch-like appearance.
+      float spiralTarget=.10+.68*fract((shellAngle+3.14159)*.159);
+      float spiralLine=1.0-smoothstep(.018,.052,abs(shellShape-spiralTarget));
+      shellBase=mix(shellBase,vec3(.98,.91,.78),spiralLine*.72*float(i==2||i==5));
+      float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.14;
+      color=mix(color,color*.76,shellShadow*roseShellVisibility);
+      color=mix(color,shellBase,shellEdge*.96*roseShellVisibility);
+      float shellLip=smoothstep(.76,.84,shellShape)*(1.0-smoothstep(.84,.94,shellShape));
+      color=mix(color,vec3(1.0,.96,.88),shellLip*.58*roseShellVisibility);
+    }
+
   color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
   // Fill the entire Liquid canvas with water; Rose Quartz beach remains part of the rendered surface.
   alpha=1.0;
