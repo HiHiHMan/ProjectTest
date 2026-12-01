@@ -558,7 +558,8 @@ void main(){
       color=mix(color,vec3(1.0,.96,.88),shellLip*.58*roseShellVisibility);
     }
 
-  color=mix(color,roseFoamColor,roseBeachFoam*roseBeachReveal);
+  // Foam is already blended into the water above. Do not composite it again over the beach.
+  // This prevents shoreline foam lines from being drawn across the lower sand area.
   // Fill the entire Liquid canvas with water; Rose Quartz beach remains part of the rendered surface.
   alpha=1.0;
  }else{
