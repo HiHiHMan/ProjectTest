@@ -373,11 +373,7 @@ void main(){
     // The moving wash blends into damp sand instead of creating a blue outline at the shoreline.
     roseWashColor=roseWetSandColor;
 
-    // Soft moving caustics travel over the sand without turning it into a noisy texture.
-    float causticA=sin(seabedQ.x*8.5+seabedQ.y*6.0+sandGrain*2.0-drift*.36);
-    float causticB=sin(seabedQ.y*10.5-seabedQ.x*3.8+fine*1.7+drift*.28);
-    float sandCaustic=pow(max(0.0,causticA*causticB),2.0);
-    liquid+=vec3(.105,.125,.145)*sandCaustic*.075*sandVisibility*waterCover*waterOpacity;
+    // Keep the black sand clean: disable blue-gray caustic streaks on the seabed.
 
 
     // The foam and water sheet share this moving edge.
