@@ -183,14 +183,18 @@ void main(){
     highlight=pow(max(0.0,line),18.0)*(.55+.45*ribbons);
     shade=ribbons*.18;
   }else if(style<6.5){
-    // 07 — turbulent eddies with visible rotating centers
-    vec2 a=q-vec2(-.24,.85),b=q-vec2(.36,1.65);
-    float ra=length(a),rb=length(b);
-    float swirl=sin(atan(a.y,a.x)*5.0+ra*24.0-drift*2.0)*.55+
-                sin(atan(b.y,b.x)*4.0-rb*20.0+drift*1.6)*.45;
-    structure=.5+.5*swirl;
-    highlight=pow(max(0.0,swirl),10.0);
-    shade=(n-.5)*.28;
+    // Rose Quartz Prism — layered prismatic cross-waves inspired by Prism Fluid.
+    vec2 prismQ=q+flow*.34+vec2(drift*.025,-drift*.035);
+    float prismWarp=fbm(prismQ*vec2(3.2,4.1)+vec2(drift*.14,-drift*.19));
+    float prismFine=fbm(prismQ*vec2(8.0,6.5)+vec2(-drift*.22,drift*.18));
+    float prismA=sin(prismQ.x*36.0+prismQ.y*8.0+prismFine*5.0-drift*2.0);
+    float prismB=sin(prismQ.y*32.0-prismQ.x*10.0+prismWarp*5.0+drift*1.7);
+    float prismC=sin((prismQ.x+prismQ.y)*17.0+prismWarp*6.0-drift*1.25);
+    float prismCross=prismA*prismB;
+    float prismFlow=prismCross*.72+prismC*.28;
+    structure=.5+.5*prismFlow;
+    highlight=pow(abs(prismCross),7.0)*.72+pow(max(0.0,prismC),9.0)*.18;
+    shade=(prismA+prismB)*.045+(prismWarp-.5)*.16;
   }else if(style<7.5){
     // 08 — scalloped wave fronts with repeating curved crests
     float front=q.y*17.0+sin(q.x*8.0+n*4.0)*2.8-drift*2.0;
