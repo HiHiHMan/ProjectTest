@@ -131,14 +131,14 @@ void main(){
    // Prism Fluid colors: violet, luminous cyan, and warm pale gold.
    vec3 violet=vec3(.9412,.6706,.9882); // #F0ABFC
    vec3 cyan=vec3(.4039,.9098,.9765);   // #67E8F9
-   vec3 gold=vec3(.9922,.9216,.6353);   // #FDEB? warm highlight
+   vec3 gold=vec3(.9922,.9020,.5412);   // #FDE68A
    vec3 prismColor=mix(violet,cyan,smoothstep(.08,.72,prismDepth));
    prismColor=mix(prismColor,gold,smoothstep(.58,.98,waveStructure)*.56);
    float interference=pow(abs(crossWave),10.0);
    prismColor*=.68+diffuse*.42;
    prismColor=mix(prismColor,vec3(1.0,.96,.91),interference*.22);
    prismColor+=vec3(.4039,.9098,.9765)*(broadReflection*.42);
-   prismColor+=vec3(.9922,.9216,.6353)*(specular*.28);
+   prismColor+=vec3(.9922,.9020,.5412)*(specular*.28);
    float radiusPx=13.0*min(uResolution.y/180.0,1.35);
    float cornerMask=1.0;
    if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
