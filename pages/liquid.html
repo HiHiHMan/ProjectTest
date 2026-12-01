@@ -354,9 +354,26 @@ void main(){
     roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
 
 
-    // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
-    float inlandFromShore=max(0.0,beachEdge-uv.y);
-    roseWetSandMask=(1.0-smoothstep(.008,.30,inlandFromShore))*roseBeachReveal;
+    // Wet sand lags behind the wave: it follows the same shoreline motion with a delay.
+    // This leaves a damp trace on exposed sand while the water retreats.
+    float wetSandLag=.72;
+    float lagDrift=(t-wetSandLag)*.42;
+    float lagCoastNoise=fbm(vec2(uv.x*5.8+lagDrift*.045,uv.x*2.1-lagDrift*.025));
+    float lagShoreLine=.105+uv.x*.155
+      +sin(uv.x*5.1+lagDrift*.12)*.018
+      +sin(uv.x*12.0-lagDrift*.17)*.009
+      +(lagCoastNoise-.5)*.050
+      +(coastDetail-.5)*.018;
+    float lagFrontWarp=fbm(vec2(uv.x*13.0+lagDrift*.085,depth*13.0-lagDrift*.14));
+    float lagWavePulse=.5+.5*sin((t-wetSandLag)*2.1+uv.x*2.6+lagCoastNoise*2.2);
+    float lagWaveRunup=.025+.12*pow(lagWavePulse,1.25)*leftWaveDamp;
+    float laggedFront=lagShoreLine-lagWaveRunup+(lagFrontWarp-.5)*(.030*leftWaveDamp)
+      +sin(uv.x*27.0+lagDrift*.42)*(.0045*leftWaveDamp);
+    float laggedBeachEdge=horizon+laggedFront*(1.0-horizon)+(coastDetail-.5)*.004;
+    float retreatWidth=max(0.0,beachEdge-laggedBeachEdge);
+    float wetTraceBand=smoothstep(laggedBeachEdge-.012,laggedBeachEdge+.012,uv.y)
+      *(1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y));
+    roseWetSandMask=wetTraceBand*(1.0-smoothstep(.10,.20,retreatWidth));
 
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
