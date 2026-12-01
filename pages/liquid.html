@@ -111,11 +111,11 @@ void main(){
      fbm(seaPlane*vec2(2.0,2.8)+vec2(seaTime*.16,-seaTime*.11)),
      fbm(seaPlane*vec2(2.6,1.8)+vec2(-seaTime*.10,seaTime*.14))
    )-.5;
-   vec2 seaQ=seaPlane+seaWarp*.24;
-   float swellA=sin(seaQ.y*10.5+sin(seaQ.x*3.4+seaTime*.34)*1.25+seaTime*.62);
-   float swellB=sin(seaQ.x*8.2+sin(seaQ.y*4.6-seaTime*.27)*1.05-seaTime*.48);
-   float fineA=sin(seaQ.y*23.0+sin(seaQ.x*7.0+seaTime*.52)*.72+seaTime*1.05);
-   float fineB=sin(seaQ.x*19.0+sin(seaQ.y*6.5-seaTime*.43)*.62-seaTime*.82);
+   vec2 seaQ=seaPlane+seaWarp*.17;
+   float swellA=sin(seaQ.y*17.0+sin(seaQ.x*5.4+seaTime*.34)*.82+seaTime*.62);
+   float swellB=sin(seaQ.x*13.5+sin(seaQ.y*7.0-seaTime*.27)*.72-seaTime*.48);
+   float fineA=sin(seaQ.y*34.0+sin(seaQ.x*10.0+seaTime*.52)*.48+seaTime*1.05);
+   float fineB=sin(seaQ.x*29.0+sin(seaQ.y*9.5-seaTime*.43)*.44-seaTime*.82);
    float broadWave=swellA*.48+swellB*.42;
    float fineWave=fineA*.10+fineB*.10;
    float waveHeight=broadWave+fineWave;
