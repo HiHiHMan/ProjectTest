@@ -532,8 +532,8 @@ void main(){
   color=mix(color,roseWashColor,roseWaveWash);
   // Seashells are composited after the beach so they remain visible on top of the sand.
     vec2 shellCenters[8]=vec2[8](
-      vec2(.15,.70),vec2(.29,.43),vec2(.43,.82),vec2(.57,.57),
-      vec2(.72,.72),vec2(.86,.48),vec2(.34,.91),vec2(.79,.89)
+      vec2(.13,.045),vec2(.29,.060),vec2(.43,.075),vec2(.57,.090),
+      vec2(.72,.110),vec2(.86,.135),vec2(.34,.125),vec2(.79,.165)
     );
     for(int i=0;i<8;i++){
       vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
