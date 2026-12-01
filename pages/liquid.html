@@ -23,7 +23,7 @@ h1{margin:0;font-size:clamp(42px,7vw,76px);letter-spacing:-.07em;line-height:1}
 .art{height:auto;min-height:0;flex:1 1 auto;position:relative;overflow:hidden;isolation:isolate;border-radius:13px 13px 0 0;background:radial-gradient(ellipse at 50% 45%,#182033,#070910 72%)}
 .card.liquid .art{background:linear-gradient(180deg,#126b78 0%,#07516a 52%,#063b50 100%)}
 .liquid-layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
-.ly-3-noise{position:absolute;top:24px;left:50%;width:780px;height:414px;transform:translateX(-50%);z-index:3;pointer-events:none;opacity:.85;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:80px 80px;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,transparent 66%,rgba(0,0,0,.35) 76%,#000 88%);mask-image:linear-gradient(to bottom,transparent 0%,transparent 66%,rgba(0,0,0,.35) 76%,#000 88%);}
+.ly-3-noise{position:absolute;top:24px;left:50%;width:780px;height:414px;transform:translateX(-50%);z-index:3;pointer-events:none;opacity:.24;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:80px 80px;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,transparent 66%,rgba(0,0,0,.35) 76%,#000 88%);mask-image:linear-gradient(to bottom,transparent 0%,transparent 66%,rgba(0,0,0,.35) 76%,#000 88%);}
 .number{position:absolute;z-index:6;left:10px;top:10px;padding:4px 6px;border:1px solid #ffffff20;border-radius:5px;background:#080a12a8;color:#c1c8d7;font:9px ui-monospace,monospace}
 .update-commit{position:absolute;z-index:6;right:10px;bottom:10px;padding:5px 7px;border:1px solid #8cdec966;border-radius:5px;background:#071b20d9;color:#b8f4e9;font:800 8px ui-monospace,monospace;letter-spacing:.04em;}
 .info{position:relative;z-index:6;padding:12px 13px 14px;background:linear-gradient(145deg,#171a25,#0c0f16)}.info h2{font-size:13px;margin:0 0 5px}.info p{font-size:10px;line-height:1.5;color:#8f98aa;margin:0;min-height:30px}
@@ -361,7 +361,8 @@ void main(){
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
-    roseShellVisibility=sandVisibility;
+    // Keep shells visible through clear shallows, then fade them into deeper water.
+    roseShellVisibility=1.0-smoothstep(.52,.88,depth);
     float waterCover=.99*smoothstep(movingFront-.012,movingFront+.012,depth);
 
     // Six selected turquoise tones: pale transparent shallows to richer blue-green water.
@@ -532,32 +533,35 @@ void main(){
   // The moving water sheet and its foam are composited over the dry beach, not hidden beneath it.
   color=mix(color,roseWashColor,roseWaveWash);
   // Seashells are composited after the beach so they remain visible on top of the sand.
-    vec2 shellCenters[8]=vec2[8](
-      vec2(.13,.045),vec2(.29,.060),vec2(.43,.075),vec2(.57,.090),
-      vec2(.72,.110),vec2(.86,.135),vec2(.34,.125),vec2(.79,.165)
+    vec2 shellCenters[12]=vec2[12](
+      vec2(.10,.055),vec2(.27,.085),vec2(.46,.060),vec2(.65,.095),
+      vec2(.85,.125),vec2(.94,.205),vec2(.17,.205),vec2(.38,.255),
+      vec2(.59,.185),vec2(.78,.285),vec2(.31,.345),vec2(.68,.365)
     );
-    for(int i=0;i<8;i++){
+    for(int i=0;i<12;i++){
       vec2 shellP=vec2((uv.x-shellCenters[i].x)*aspect,(uv.y-shellCenters[i].y));
       shellP.x+=sin(shellP.y*21.0+drift*.10+float(i))*.002;
       float shellAngle=atan(shellP.y,shellP.x);
       float shellRadius=length(shellP*vec2(1.0,1.25));
-      float shellSize=(i==1||i==4)?.032:((i==6)?.025:.028);
+      float shellSize=(i==1||i==4||i==9)?.027:((i==6||i==10)?.022:.024);
       float scallop=1.0;
-      if(i==0||i==3||i==6) scallop=.88+.12*cos(shellAngle*9.0);
+      if(i==0||i==3||i==6||i==9) scallop=.88+.12*cos(shellAngle*9.0);
       float shellShape=shellRadius/(shellSize*scallop);
       float shellEdge=1.0-smoothstep(.82,1.0,shellShape);
-      float ribCount=(i==0||i==3||i==6)?12.0:((i==2||i==5)?7.0:5.0);
+      float ribCount=(i==0||i==3||i==6||i==9)?12.0:((i==2||i==5||i==10)?7.0:5.0);
       float shellRibs=.5+.5*cos(shellAngle*ribCount+shellShape*2.2);
       float shellCenter=1.0-smoothstep(.12,.72,shellShape);
       vec3 paleShell=vec3(.97,.88,.73);
       vec3 pinkShell=vec3(.78,.48,.43);
       vec3 goldenShell=vec3(.78,.62,.39);
-      vec3 shellTint=(i==2||i==5)?pinkShell:((i==1||i==4)?goldenShell:paleShell);
+      vec3 shellTint=(i==2||i==5||i==10)?pinkShell:((i==1||i==4||i==9)?goldenShell:paleShell);
       vec3 shellBase=mix(shellTint,vec3(.99,.94,.83),shellRibs*.40+shellCenter*.24);
       // Spiral grooves give selected shells a distinct conch-like appearance.
       float spiralTarget=.10+.68*fract((shellAngle+3.14159)*.159);
       float spiralLine=1.0-smoothstep(.018,.052,abs(shellShape-spiralTarget));
-      shellBase=mix(shellBase,vec3(.98,.91,.78),spiralLine*.72*float(i==2||i==5));
+      shellBase=mix(shellBase,vec3(.98,.91,.78),spiralLine*.72*float(i==2||i==5||i==10));
+      // Underwater shells take on a subtle turquoise cast and lower contrast with depth.
+      shellBase=mix(shellBase,vec3(.42,.70,.70),smoothstep(.12,.72,depth)*.34);
       float shellShadow=(1.0-smoothstep(.96,1.12,shellShape))*.14;
       color=mix(color,color*.76,shellShadow*roseShellVisibility);
       color=mix(color,shellBase,shellEdge*.96*roseShellVisibility);
