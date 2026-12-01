@@ -128,17 +128,21 @@ void main(){
    float specular=pow(max(dot(prismNormal,halfDir),0.0),26.0);
    float broadReflection=pow(max(dot(prismNormal,halfDir),0.0),7.0)*.16;
    float prismDepth=clamp(uv.y*.68+(1.0-waveStructure)*.32,0.0,1.0);
-   // Prism Fluid colors: violet, luminous cyan, and warm pale gold.
-   vec3 violet=vec3(.9412,.6706,.9882); // #F0ABFC
-   vec3 cyan=vec3(.4039,.9098,.9765);   // #67E8F9
-   vec3 gold=vec3(.9922,.9020,.5412);   // #FDE68A
-   vec3 prismColor=mix(violet,cyan,smoothstep(.08,.72,prismDepth));
-   prismColor=mix(prismColor,gold,smoothstep(.58,.98,waveStructure)*.56);
+   // Shared Rose Quartz ocean palette used by the other liquid cards.
+   vec3 deep=vec3(.0039,.3333,.4745);      // #015579
+   vec3 midDeep=vec3(.0039,.4706,.5490);   // #01788C
+   vec3 mid=vec3(.0275,.6157,.6824);       // #079DAE
+   vec3 shallow=vec3(.0431,.7216,.7490);   // #0BB8BF
+   vec3 light=vec3(.5490,.8706,.8510);     // #8CDED9
+   vec3 pearl=vec3(.6824,.9843,.9765);     // #AEFBF9
+   vec3 prismColor=mix(shallow,mid,smoothstep(.08,.42,prismDepth));
+   prismColor=mix(prismColor,midDeep,smoothstep(.40,.76,prismDepth));
+   prismColor=mix(prismColor,deep,smoothstep(.72,1.0,prismDepth));
    float interference=pow(abs(crossWave),10.0);
    prismColor*=.68+diffuse*.42;
-   prismColor=mix(prismColor,vec3(1.0,.96,.91),interference*.22);
-   prismColor+=vec3(.4039,.9098,.9765)*(broadReflection*.42);
-   prismColor+=vec3(.9922,.9020,.5412)*(specular*.28);
+   prismColor=mix(prismColor,light,interference*.20);
+   prismColor+=light*(broadReflection*.42);
+   prismColor+=pearl*(specular*.28);
    float radiusPx=13.0*min(uResolution.y/180.0,1.35);
    float cornerMask=1.0;
    if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
