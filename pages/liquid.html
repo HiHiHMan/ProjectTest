@@ -497,6 +497,26 @@ void main(){
     liquid+=vec3(.5490,.8706,.8510)*(roseWaveCrest*.16+pow(max(0.0,roseFlowPattern),3.0)*.045)*roseWaterSurface;
     liquid+=vec3(.6824,.9843,.9765)*(roseWaveCrest*.075*roseReflection)*roseWaterSurface;
     liquid+=vec3(.5490,.8706,.8510)*(broadReflection*.075+highlight*.022)*roseWaterSurface;
+
+    // Broad irregular foam net across the full water surface.
+    vec2 foamNetQ=roseSurfaceQ*vec2(7.2,8.1);
+    float foamNetWarpA=fbm(roseSurfaceQ*vec2(3.1,4.0)+vec2(drift*.13,-drift*.16));
+    float foamNetWarpB=fbm(roseSurfaceQ*vec2(5.4,3.3)+vec2(-drift*.19,drift*.14));
+    foamNetQ+=vec2(
+      (foamNetWarpA-.5)*2.6+sin(roseSurfaceQ.y*3.1+drift*.22)*.62,
+      (foamNetWarpB-.5)*2.4+sin(roseSurfaceQ.x*2.7-drift*.19)*.58
+    );
+    float foamNetX=abs(sin(foamNetQ.x+sin(foamNetQ.y*.42+foamNetWarpA*2.4)*.24));
+    float foamNetY=abs(sin(foamNetQ.y+sin(foamNetQ.x*.38+foamNetWarpB*2.1)*.22));
+    float foamNetWidthX=.105+.075*fbm(foamNetQ*vec2(.34,.51)+vec2(drift*.08,-drift*.11));
+    float foamNetWidthY=.095+.085*fbm(foamNetQ*vec2(.48,.31)+vec2(-drift*.10,drift*.07));
+    float foamNetLines=max(
+      1.0-smoothstep(foamNetWidthX,foamNetWidthX+.105,foamNetX),
+      1.0-smoothstep(foamNetWidthY,foamNetWidthY+.115,foamNetY)
+    );
+    float foamNetBreak= smoothstep(.22,.48,fbm(foamNetQ*vec2(.72,.83)+vec2(drift*.16,-drift*.12)));
+    float foamNetAmount=foamNetLines*mix(.52,1.0,foamNetBreak)*roseWaterSurface;
+    liquid=mix(liquid,vec3(.79,.94,.91),foamNetAmount*.34);
   }
 
   if(glassStudy>.5){
