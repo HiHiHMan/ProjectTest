@@ -315,12 +315,10 @@ void main(){
     liquid=mix(roseDepthColor,roseLit,roseLightHit*.48);
     liquid+=roseSunlit*(specular*.10);
     vec2 seabedQ=q+flow*.10;
-    float sandGrain=fbm(seabedQ*vec2(13.0,17.0)+vec2(drift*.055,-drift*.035));
-    // Keep the seabed free of directional ridge patterns that can appear as streaks.
-    float sandShade=(sandGrain-.5)*.018;
-    vec3 wetSand=vec3(.055,.065,.078)+sandShade*.34;
-    vec3 paleSand=vec3(.105,.115,.128)+sandShade*.48;
-    vec3 sandColor=mix(wetSand,paleSand,smoothstep(.28,.76,sandGrain));
+    // Use a perfectly even black seabed: no procedural grain, ridges, or moving streaks.
+    vec3 wetSand=vec3(.065,.075,.088);
+    vec3 paleSand=vec3(.035,.042,.052);
+    vec3 sandColor=paleSand;
 
     // The coast runs diagonally through the frame, with slow broad bends and smaller irregularities.
     float coastNoise=fbm(vec2(uv.x*5.8+drift*.045,uv.x*2.1-drift*.025));
@@ -344,12 +342,12 @@ void main(){
     float beachEdge=shoreY+(coastDetail-.5)*.004;
     // Keep the shoreline edge clean; avoid a broad blend that reads as a dark cast shadow.
     roseBeachReveal=1.0-smoothstep(beachEdge-.012,beachEdge+.012,uv.y);
-    roseDrySandColor=vec3(.035,.042,.052)+(sandGrain-.5)*.008;
+    roseDrySandColor=vec3(.035,.042,.052);
 
     // Dampness spreads softly inland from the shoreline; avoid a narrow outlined stripe.
     float inlandFromShore=max(0.0,beachEdge-uv.y);
     roseWetSandMask=(1.0-smoothstep(.055,.34,inlandFromShore))*roseBeachReveal;
-    roseWetSandColor=vec3(.065,.075,.088)+(sandGrain-.5)*.012;
+    roseWetSandColor=vec3(.065,.075,.088);
 
     // Sand stays dry farther inland, then transitions through wet sand into clear shallow water.
     float sandVisibility=1.0-smoothstep(shoreLine+.015,shoreLine+.38,depth);
@@ -379,10 +377,10 @@ void main(){
     float shoreDelta=depth-movingFront;
 
     // Water film occupies the strip between the advancing edge and the normal shoreline.
-    float waterSheet=smoothstep(movingFront-.012,movingFront+.014,depth)
+    // The moving water film starts inside the water and never spills onto the sand.
+    float waterSheet=smoothstep(movingFront+.008,movingFront+.024,depth)
       *(1.0-smoothstep(shoreLine+.008,shoreLine+.045,depth));
-    float dampTrail=exp(-pow((shoreDelta+.034)/.052,2.0));
-    roseWaveWash=clamp(max(waterSheet*.82,dampTrail*.12)*roseBeachReveal,0.0,1.0);
+    roseWaveWash=clamp(waterSheet*.82,0.0,1.0);
 
     // The main wash is broad and broken: dense white foam alternates with translucent gaps.
     float foamWidth=.078+(coastNoise-.5)*.018;
