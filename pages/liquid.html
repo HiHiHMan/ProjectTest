@@ -102,61 +102,6 @@ void main(){
  vec2 uv=vUv;float t=uTime*.32+uSeed*7.;float aspect=uResolution.x/uResolution.y;
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float alpha=1.;vec3 color=vec3(0.);
- // Card 15: naturally moving intersecting ocean-surface wavelets.
- if(uMode<.5 && floor(mod(uStyle,15.0))>13.5){
-   float seaTime=uTime*.32+uSeed*7.0;
-   vec2 seaPlane=vec2((uv.x-.5)*aspect,uv.y*1.55);
-   // Slow, layered domain movement makes the wave paths bend and breathe.
-   vec2 seaWarp=vec2(
-     fbm(seaPlane*vec2(2.0,2.8)+vec2(seaTime*.16,-seaTime*.11)),
-     fbm(seaPlane*vec2(2.6,1.8)+vec2(-seaTime*.10,seaTime*.14))
-   )-.5;
-   vec2 seaQ=seaPlane+seaWarp*.17;
-   float swellA=sin(seaQ.y*17.0+sin(seaQ.x*5.4+seaTime*.34)*.82+seaTime*.62);
-   float swellB=sin(seaQ.x*13.5+sin(seaQ.y*7.0-seaTime*.27)*.72-seaTime*.48);
-   float fineA=sin(seaQ.y*34.0+sin(seaQ.x*10.0+seaTime*.52)*.48+seaTime*1.05);
-   float fineB=sin(seaQ.x*29.0+sin(seaQ.y*9.5-seaTime*.43)*.44-seaTime*.82);
-   float broadWave=swellA*.48+swellB*.42;
-   float fineWave=fineA*.10+fineB*.10;
-   float waveHeight=broadWave+fineWave;
-   vec3 seaNormal=normalize(vec3(-dFdx(waveHeight)*1.45,-dFdy(waveHeight)*1.45,1.0));
-   vec3 lightDir=normalize(vec3(-.48,.62,.62));
-   vec3 viewDir=vec3(0.0,0.0,1.0);
-   vec3 halfDir=normalize(lightDir+viewDir);
-   float diffuse=clamp(dot(seaNormal,lightDir),0.0,1.0);
-   float specular=pow(max(dot(seaNormal,halfDir),0.0),30.0);
-   float broadReflection=pow(max(dot(seaNormal,halfDir),0.0),8.0);
-   // Narrow highlights follow the curved wave crests, not a stationary grid.
-   float crestA=pow(max(0.0,cos(seaQ.y*10.5+sin(seaQ.x*3.4+seaTime*.34)*1.25+seaTime*.62)),12.0);
-   float crestB=pow(max(0.0,cos(seaQ.x*8.2+sin(seaQ.y*4.6-seaTime*.27)*1.05-seaTime*.48)),13.0);
-   float crest=clamp(crestA*.55+crestB*.45,0.0,1.0);
-   float depth=clamp(uv.y*.72+(1.0-waveHeight)*.10,0.0,1.0);
-   vec3 deep=vec3(.0039,.3333,.4745);      // #015579
-   vec3 midDeep=vec3(.0039,.4706,.5490);   // #01788C
-   vec3 mid=vec3(.0275,.6157,.6824);       // #079DAE
-   vec3 shallow=vec3(.0431,.7216,.7490);   // #0BB8BF
-   vec3 light=vec3(.5490,.8706,.8510);     // #8CDED9
-   vec3 pearl=vec3(.6824,.9843,.9765);     // #AEFBF9
-   vec3 seaColor=mix(shallow,mid,smoothstep(.08,.42,depth));
-   seaColor=mix(seaColor,midDeep,smoothstep(.40,.76,depth));
-   seaColor=mix(seaColor,deep,smoothstep(.72,1.0,depth));
-   seaColor*=.78+diffuse*.34;
-   seaColor=mix(seaColor,light,crest*.22);
-   seaColor+=light*(broadReflection*.15);
-   seaColor+=pearl*(specular*.34+crest*.045);
-   float radiusPx=13.0*min(uResolution.y/180.0,1.35);
-   float cornerMask=1.0;
-   if(uv.x<radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
-     vec2 delta=uv*uResolution-vec2(radiusPx,uResolution.y-radiusPx);
-     cornerMask=1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta));
-   }
-   if(uv.x>1.0-radiusPx/uResolution.x && uv.y>1.0-radiusPx/uResolution.y){
-     vec2 delta=uv*uResolution-vec2(uResolution.x-radiusPx,uResolution.y-radiusPx);
-     cornerMask=min(cornerMask,1.0-smoothstep(radiusPx-1.0,radiusPx+1.0,length(delta)));
-   }
-   outColor=vec4(seaColor,cornerMask);
-   return;
- }
  if(uMode<.5){
   // One restrained hue across every liquid study; variation comes from surface geometry.
   float horizon=0.19+0.012*sin(uv.x*8.0-t*.7)+0.006*sin(uv.x*17.0+t*.5);
@@ -311,17 +256,18 @@ void main(){
     structure=.5+.5*crosshatch;
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
-  }else if(style<13.5){
-    // Rose Quartz Prism (05.6) uses the same wave geometry as Prism Fluid.
-    float prismFine=fbm(q*vec2(12.0,15.0)+flow*1.2+vec2(drift*.7,-drift*.5));
-    float a=sin(q.x*36.0+q.y*8.0+prismFine*5.0-drift*2.0);
-    float b=sin(q.y*32.0-q.x*10.0+n*5.0+drift*1.7);
+  }else if(style<14.5){
+    // 14 / 15 — same fine, intersecting Prism Fluid wave mesh.
+    // Card 15 shares the geometry, with a slightly more fluid domain drift.
+    vec2 prismQ=q+flow*.10+vec2(drift*.012,-drift*.018);
+    float prismFine=fbm(prismQ*vec2(12.0,15.0)+flow*1.2+vec2(drift*.7,-drift*.5));
+    float a=sin(prismQ.x*36.0+prismQ.y*8.0+prismFine*5.0-drift*2.0);
+    float b=sin(prismQ.y*32.0-prismQ.x*10.0+n*5.0+drift*1.7);
     float crosshatch=a*b;
     structure=.5+.5*crosshatch;
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
   }else{
-    // 15 — dedicated renderer below; do not borrow another study's surface geometry.
     structure=.5;
     highlight=0.0;
     shade=0.0;
