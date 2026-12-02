@@ -109,9 +109,9 @@ void main(){
   float water=smoothstep(horizon-.025,horizon+.105,uv.y);
   float depth=clamp((uv.y-horizon)/(1.0-horizon),0.0,1.0);
   float style=floor(mod(uStyle,15.0));
-  // Non-beach liquid fills the full canvas with a continuous depth gradient.
-  // Keep Rose Quartz's original shoreline-relative depth so its beach composition stays intact.
-  if(style<3.5||(style>4.5&&style<11.5)) depth=uv.y;
+  // Open-water studies, including Card 15, use the full .art height as ocean depth.
+  // Only Rose Quartz beach studies retain shoreline-relative depth.
+  if(style<3.5||(style>4.5&&style<11.5)||style>13.5) depth=uv.y;
   float perspective=.58+depth*.72;
   vec2 plane=vec2((uv.x-.5)/perspective,depth*2.6);
   float drift=t*.42;
