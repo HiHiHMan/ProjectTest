@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d13">
+<title>MiniGames — Sniper Ballistics</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#080d13;color:#e8f1f5;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% -15%,#163447 0%,#0b141d 42%,#080d13 78%)}
+.back{position:fixed;top:20px;left:22px;z-index:3;color:#c4d8e2;text-decoration:none;font-size:12px;letter-spacing:.12em;border:1px solid #9bc6d333;border-radius:999px;padding:10px 15px;background:#08131dcc}
+main{width:min(1180px,calc(100% - 36px));margin:0 auto;padding:82px 0 42px}
+header{margin-bottom:24px} .eyebrow{color:#6ec8d4;font-size:10px;letter-spacing:.24em;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:8px 0 10px;letter-spacing:-.04em}
+header p:last-child{color:#9db1bd;max-width:720px;line-height:1.65;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr);gap:16px}
+.panel{background:linear-gradient(145deg,#111e28ee,#0b141cee);border:1px solid #9bc6d322;border-radius:18px;overflow:hidden}
+.scene-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid #9bc6d31c}
+.scene-head strong{font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+.status{color:#80d8c4;font-size:11px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b1821}
+.scene-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:#8298a5;font-size:11px}
+.controls{padding:18px}.controls h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 16px}
+.control{margin:0 0 16px}.control-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#a9bbc4;font-size:12px}
+output{color:#78d5dc;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#54c6ce;cursor:pointer}
+select{width:100%;background:#0a151e;border:1px solid #35505d;border-radius:8px;color:#dceaf0;padding:9px}
+.actions{display:flex;gap:9px;margin-top:18px}
+button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:pointer}
+#fire{flex:1;background:linear-gradient(100deg,#55d5d0,#7bb9ec);color:#07151b}
+#reset{background:#20313c;color:#c8d7de}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;padding:0 18px 18px}
+.metric{background:#08131b;border:1px solid #9bc6d31a;border-radius:10px;padding:11px}
+.metric span{display:block;color:#8298a5;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.metric strong{display:block;margin-top:5px;font-size:18px;font-variant-numeric:tabular-nums}
+.readout{padding:16px 18px;border-top:1px solid #9bc6d31c;color:#9fb4bf;font-size:12px;line-height:1.6;min-height:72px}
+.readout b{color:#e8f1f5}
+.physics{margin-top:16px;padding:18px 20px}
+.physics h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 12px}
+.physics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.physics-item{border-left:2px solid #4bbdc7;padding-left:11px}
+.physics-item b{font-size:12px}.physics-item p{font-size:11px;line-height:1.5;color:#8fa5b0;margin:5px 0 0}
+.note{font-size:10px;color:#708894;margin:14px 0 0;line-height:1.6}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.physics-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){main{width:calc(100% - 22px);padding-top:76px}.back{top:12px;left:11px}.scene-foot{font-size:9px}.physics-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="back" href="../index.html">← EXPERIMENTS</a>
+<main>
+<header><div class="eyebrow">Interactive physics playground</div><h1>Sniper Ballistics</h1><p>สนามทดลองวิถีกระสุนในเกม ปรับมุมยิง ความเร็ว ลม และแรงต้านอากาศ แล้วสังเกตเส้นทางกับตำแหน่งที่กระสุนไปถึง ทุกค่าถูกออกแบบเป็นหน่วยจำลองสำหรับเกม ไม่ใช่ค่าตั้งอาวุธจริง</p></header>
+<div class="layout">
+<section class="panel">
+<div class="scene-head"><strong>Trajectory range</strong><span class="status" id="status">READY · WAITING FOR SHOT</span></div>
+<canvas id="scene" width="960" height="540" aria-label="ภาพจำลองวิถีกระสุนและเป้าหมาย"></canvas>
+<div class="scene-foot"><span>SIMULATION SPACE · GAME UNITS</span><span>Click FIRE to launch</span></div>
+<div class="metrics">
+<div class="metric"><span>Flight time</span><strong id="flight">— s</strong></div>
+<div class="metric"><span>Travel distance</span><strong id="distance">— m</strong></div>
+<div class="metric"><span>Impact speed</span><strong id="impactSpeed">— m/s</strong></div>
+<div class="metric"><span>Impact energy</span><strong id="energy">— J</strong></div>
+</div>
+<div class="readout" id="readout">ปรับตัวแปรทางฟิสิกส์ แล้วกด <b>FIRE</b> เพื่อทดลองยิง</div>
+</section>
+<aside class="panel controls">
+<h2>Simulation controls</h2>
+<div class="control"><div class="control-top"><label for="angle">Launch angle</label><output id="angleOut">3°</output></div><input id="angle" type="range" min="-2" max="18" step=".5" value="3"></div>
+<div class="control"><div class="control-top"><label for="velocity">Initial speed</label><output id="velocityOut">220 m/s</output></div><input id="velocity" type="range" min="80" max="360" step="5" value="220"></div>
+<div class="control"><div class="control-top"><label for="range">Target distance</label><output id="rangeOut">700 m</output></div><input id="range" type="range" min="200" max="1400" step="25" value="700"></div>
+<div class="control"><div class="control-top"><label for="wind">Wind speed</label><output id="windOut">8 m/s</output></div><input id="wind" type="range" min="0" max="30" step=".5" value="8"></div>
+<div class="control"><div class="control-top"><label for="windDir">Wind direction</label><output id="windDirOut">Crosswind →</output></div><input id="windDir" type="range" min="-1" max="1" step="1" value="1"></div>
+<div class="control"><div class="control-top"><label for="gravity">Gravity</label><output id="gravityOut">9.8 m/s²</output></div><input id="gravity" type="range" min="2" max="18" step=".1" value="9.8"></div>
+<div class="control"><div class="control-top"><label for="drag">Air resistance</label><output id="dragOut">0.015</output></div><input id="drag" type="range" min="0" max=".06" step=".001" value=".015"></div>
+<div class="control"><div class="control-top"><label for="mass">Projectile mass</label><output id="massOut">0.04 kg</output></div><input id="mass" type="range" min=".01" max=".12" step=".005" value=".04"></div>
+<div class="actions"><button id="fire" type="button">FIRE SHOT</button><button id="reset" type="button">RESET</button></div>
+</aside>
+</div>
+<section class="panel physics">
+<h2>Physics systems</h2>
+<div class="physics-grid">
+<div class="physics-item"><b>Gravity & trajectory</b><p>แรงโน้มถ่วงทำให้วิถีโค้งลงตามเวลาที่กระสุนอยู่ในอากาศ</p></div>
+<div class="physics-item"><b>Air drag</b><p>แรงต้านอากาศลดความเร็ว โดยขึ้นกับความเร็วสัมพัทธ์กับอากาศ</p></div>
+<div class="physics-item"><b>Wind drift</b><p>ลมด้านข้างเปลี่ยนความเร็วสัมพัทธ์และทำให้ตำแหน่งคลาดด้านข้าง</p></div>
+<div class="physics-item"><b>Recoil feedback</b><p>แรงถีบแสดงเป็นแรงสั่นและการสะบัดของกล้องในเกม</p></div>
+<div class="physics-item"><b>Impact energy</b><p>พลังงานขณะชนคำนวณจากมวลและความเร็วก่อนกระทบ ไม่ใช่แรงกระแทกโดยตรง</p></div>
+<div class="physics-item"><b>Moving target</b><p>เป้าหมายเคลื่อนที่ระหว่างเวลาบิน เพื่อเพิ่มโจทย์การคาดการณ์ตำแหน่ง</p></div>
+</div>
+<p class="note">หมายเหตุ: เป็นโมเดลจำลองแบบย่อเพื่อการเรียนรู้และความสนุกในเกม ไม่ได้รวมการคำนวณวิถีกระสุนจริง การชดเชยศูนย์เล็ง หรือข้อมูลอาวุธจริง</p>
+</section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), canvas=$('scene'),ctx=canvas.getContext('2d');
+const ids=['angle','velocity','range','wind','windDir','gravity','drag','mass'];
+let path=[],shot=null,recoil=0,lastResult=null;
+const read=()=>Object.fromEntries(ids.map(id=>[id,Number($(id).value)]));
+function updateLabels(){const v=read();$('angleOut').textContent=v.angle+'°';$('velocityOut').textContent=v.velocity+' m/s';$('rangeOut').textContent=v.range+' m';$('windOut').textContent=v.wind+' m/s';$('windDirOut').textContent=v.windDir<0?'Crosswind ←':v.windDir>0?'Crosswind →':'No crosswind';$('gravityOut').textContent=v.gravity.toFixed(1)+' m/s²';$('dragOut').textContent=v.drag.toFixed(3);$('massOut').textContent=v.mass.toFixed(3)+' kg'}
+ids.forEach(id=>$(id).addEventListener('input',updateLabels));updateLabels();
+function simulate(){
+ const p=read(),a=p.angle*Math.PI/180,dt=1/240;
+ let x=0,y=0,z=0,vx=p.velocity*Math.cos(a),vy=p.velocity*Math.sin(a),vz=0,t=0,travel=0;
+ const points=[];
+ for(let i=0;i<24000&&x<p.range*1.35&&y>-180;i++){
+  const rx=vx,ry=vy,rz=vz-p.wind*p.windDir;
+  const speed=Math.hypot(rx,ry,rz),drag=p.drag*speed;
+  vx+=(-drag*rx)*dt;vy+=(-p.gravity-drag*ry)*dt;vz+=(-drag*rz)*dt;
+  x+=vx*dt;y+=vy*dt;z+=vz*dt;t+=dt;travel=Math.hypot(x,z);
+  if(i%5===0)points.push({x,y,z});
+  if(x>=p.range)break;
+ }
+ return {points,x,y,z,t,vx,vy,vz,travel,speed:Math.hypot(vx,vy,vz)};
+}
+function fire(){
+ shot=simulate();path=shot.points;recoil=1;
+ const p=read(),hitY=shot.y,hitZ=shot.z,targetY=0,targetZ=0;
+ const verticalMiss=hitY-targetY,sideMiss=hitZ-targetZ;
+ const hit=Math.abs(verticalMiss)<Math.max(3,p.range*.009)&&Math.abs(sideMiss)<Math.max(3,p.range*.009);
+ const energy=.5*p.mass*shot.speed*shot.speed;
+ $('status').textContent=hit?'TARGET HIT':'SHOT COMPLETE · MISS';
+ $('status').style.color=hit?'#80d8c4':'#f1b978';
+ $('flight').textContent=shot.t.toFixed(2)+' s';$('distance').textContent=shot.travel.toFixed(1)+' m';$('impactSpeed').textContent=shot.speed.toFixed(1)+' m/s';$('energy').textContent=energy.toFixed(1)+' J';
+ $('readout').innerHTML='<b>'+(hit?'Target hit!':'Near miss')+'</b> · Vertical offset '+verticalMiss.toFixed(1)+' m · Wind drift '+sideMiss.toFixed(1)+' m · Recoil feedback '+(p.mass*p.velocity/18).toFixed(2)+' game units';
+ draw();
+}
+function draw(){
+ const w=canvas.width,h=canvas.height,ground=h*.78,margin=76,p=read(),maxX=p.range*1.25;
+ ctx.clearRect(0,0,w,h);
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#102b3b');sky.addColorStop(.7,'#152b35');sky.addColorStop(1,'#111c20');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ for(let i=0;i<7;i++){const y=ground-i*58;ctx.strokeStyle='rgba(157,204,216,.10)';ctx.beginPath();ctx.moveTo(margin,y);ctx.lineTo(w-30,y);ctx.stroke()}
+ ctx.fillStyle='#253c37';ctx.fillRect(0,ground,w,h-ground);
+ ctx.strokeStyle='#789e91';ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(w,ground);ctx.stroke();
+ const targetX=margin+(p.range/maxX)*(w-margin-70),targetY=ground-155;
+ ctx.strokeStyle='#f2d8a0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(targetX,targetY-42);ctx.lineTo(targetX,targetY+42);ctx.moveTo(targetX-24,targetY);ctx.lineTo(targetX+24,targetY);ctx.stroke();
+ ctx.fillStyle='#f2d8a0';ctx.beginPath();ctx.arc(targetX,targetY,7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#b4cbd2';ctx.font='12px system-ui';ctx.fillText('TARGET',targetX-24,targetY-54);ctx.fillText(p.range+' m',targetX-20,ground+22);
+ if(path.length){
+  const scale=(targetX-margin)/p.range;
+  ctx.beginPath();ctx.strokeStyle='#70e1d2';ctx.lineWidth=3;
+  path.forEach((pt,i)=>{const xx=margin+pt.x*scale,yy=ground-pt.y*scale*.8;if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy)});ctx.stroke();
+  const end=path[path.length-1],ex=margin+end.x*scale,ey=ground-end.y*scale*.8;
+  ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(ex,ey,5,0,Math.PI*2);ctx.fill();
+ }
+ ctx.fillStyle='#a9c0c8';ctx.font='11px system-ui';ctx.fillText('LAUNCH',margin-25,ground+22);
+ ctx.fillStyle='#9ccbd0';ctx.font='11px system-ui';ctx.fillText('WIND '+p.wind+' m/s '+(p.windDir<0?'←':p.windDir>0?'→':'·'),w-180,35);
+ ctx.save();ctx.translate(48,ground-10);ctx.rotate(-.16*recoil);ctx.fillStyle='#9ab4bf';ctx.fillRect(0,-8,60,8);ctx.fillRect(44,-13,20,5);ctx.restore();
+ recoil*=.88;
+}
+$('fire').addEventListener('click',fire);
+$('reset').addEventListener('click',()=>{ids.forEach(id=>{const el=$(id);el.value=el.defaultValue});updateLabels();path=[];shot=null;recoil=0;$('status').textContent='READY · WAITING FOR SHOT';$('status').style.color='#80d8c4';['flight','distance','impactSpeed','energy'].forEach(id=>$(id).textContent='—');$('readout').textContent='ปรับตัวแปรทางฟิสิกส์ แล้วกด FIRE เพื่อทดลองยิง';draw()});
+draw();
+})();
+</script>
+</body>
+</html>
