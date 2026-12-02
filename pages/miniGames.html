@@ -19,6 +19,12 @@ header p:last-child{color:#9db1bd;max-width:720px;line-height:1.65;margin:0}
 .scene-head strong{font-size:12px;letter-spacing:.13em;text-transform:uppercase}
 .status{color:#80d8c4;font-size:11px}
 canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b1821}
+.fps-panel{margin-bottom:16px}.fps-viewport{position:relative;background:#0b1821}
+#fpsView{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair}
+.fps-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.fps-tools span{font-size:11px;color:#8fa7b3}.fps-tools button{background:#203944;color:#d9f4f3;border:1px solid #65cbd455}
+.fps-tools button[aria-pressed="true"]{background:#5ac8c7;color:#07151b}
+
 .scene-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:#8298a5;font-size:11px}
 .controls{padding:18px}.controls h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 16px}
 .control{margin:0 0 16px}.control-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#a9bbc4;font-size:12px}
@@ -49,6 +55,11 @@ button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:point
 <a class="back" href="../index.html">← EXPERIMENTS</a>
 <main>
 <header><div class="eyebrow">Interactive physics playground</div><h1>Sniper Ballistics</h1><p>สนามทดลองวิถีกระสุนในเกม ปรับมุมยิง ความเร็ว ลม และแรงต้านอากาศ แล้วสังเกตเส้นทางกับตำแหน่งที่กระสุนไปถึง ทุกค่าถูกออกแบบเป็นหน่วยจำลองสำหรับเกม ไม่ใช่ค่าตั้งอาวุธจริง</p></header>
+<section class="panel fps-panel">
+<div class="scene-head"><strong>First-person view</strong><span class="status">SNIPER RIFLE · FIELD VIEW</span></div>
+<div class="fps-viewport"><canvas id="fpsView" width="960" height="540" aria-label="มุมมองบุคคลที่หนึ่งพร้อมปืนสไนเปอร์และกล้องเล็ง"></canvas></div>
+<div class="fps-tools"><span>FIRST PERSON · HOLD POSITION</span><button id="scopeToggle" type="button" aria-pressed="false">SCOPE VIEW</button></div>
+</section>
 <div class="layout">
 <section class="panel">
 <div class="scene-head"><strong>Trajectory range</strong><span class="status" id="status">READY · WAITING FOR SHOT</span></div>
@@ -91,6 +102,38 @@ button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:point
 <script>
 (()=>{
 const $=id=>document.getElementById(id), canvas=$('scene'),ctx=canvas.getContext('2d');
+const fps=$('fpsView'),fctx=fps.getContext('2d');let scopeMode=false;
+function drawFPS(){
+ const w=fps.width,h=fps.height;
+ fctx.clearRect(0,0,w,h);
+ const sky=fctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#172f43');sky.addColorStop(.58,'#78959a');sky.addColorStop(1,'#d1c5a2');fctx.fillStyle=sky;fctx.fillRect(0,0,w,h);
+ fctx.fillStyle='#536d57';fctx.beginPath();fctx.moveTo(0,310);fctx.lineTo(130,255);fctx.lineTo(250,300);fctx.lineTo(390,245);fctx.lineTo(540,305);fctx.lineTo(710,250);fctx.lineTo(960,300);fctx.lineTo(960,540);fctx.lineTo(0,540);fctx.fill();
+ fctx.fillStyle='#344d42';fctx.beginPath();fctx.moveTo(0,365);fctx.lineTo(190,320);fctx.lineTo(350,350);fctx.lineTo(550,310);fctx.lineTo(760,355);fctx.lineTo(960,325);fctx.lineTo(960,540);fctx.lineTo(0,540);fctx.fill();
+ for(let i=0;i<18;i++){const x=(i*71+25)%960,y=350+(i*37)%130;fctx.fillStyle=i%2?'#263e36':'#405b45';fctx.beginPath();fctx.arc(x,y,12+(i%4)*4,0,Math.PI*2);fctx.fill()}
+ // distant target silhouette
+ const tx=690,ty=300;fctx.fillStyle='#d4c5a2';fctx.beginPath();fctx.arc(tx,ty-18,10,0,Math.PI*2);fctx.fill();fctx.fillRect(tx-8,ty-8,16,36);fctx.fillRect(tx-15,ty+2,30,7);
+ // first-person rifle body, stylized game prop
+ fctx.save();fctx.translate(505,540);fctx.rotate(-.025);
+ fctx.fillStyle='#111a1c';fctx.beginPath();fctx.moveTo(-110,0);fctx.lineTo(-65,-105);fctx.lineTo(38,-125);fctx.lineTo(150,-85);fctx.lineTo(270,-48);fctx.lineTo(330,0);fctx.closePath();fctx.fill();
+ fctx.fillStyle='#34464a';fctx.beginPath();fctx.moveTo(-65,-105);fctx.lineTo(38,-125);fctx.lineTo(150,-85);fctx.lineTo(78,-58);fctx.lineTo(-35,-66);fctx.closePath();fctx.fill();
+ fctx.fillStyle='#202c30';fctx.fillRect(-18,-148,350,17);fctx.fillStyle='#73858a';fctx.fillRect(30,-153,280,5);
+ fctx.fillStyle='#0b1115';fctx.fillRect(15,-182,185,37);fctx.fillRect(60,-194,95,14);
+ fctx.fillStyle='#60757b';fctx.fillRect(28,-177,158,5);fctx.fillStyle='#0a1014';fctx.fillRect(195,-147,130,12);
+ fctx.fillStyle='#202b2f';fctx.beginPath();fctx.moveTo(-35,-70);fctx.lineTo(25,-65);fctx.lineTo(70,0);fctx.lineTo(-10,0);fctx.closePath();fctx.fill();
+ fctx.restore();
+ if(scopeMode){
+  fctx.save();fctx.fillStyle='rgba(0,0,0,.88)';fctx.beginPath();fctx.rect(0,0,w,h);fctx.arc(w/2,h/2,218,0,Math.PI*2,true);fctx.fill('evenodd');
+  fctx.beginPath();fctx.arc(w/2,h/2,218,0,Math.PI*2);fctx.strokeStyle='#10191b';fctx.lineWidth=15;fctx.stroke();
+  fctx.beginPath();fctx.arc(w/2,h/2,205,0,Math.PI*2);fctx.strokeStyle='#a7b7a7';fctx.lineWidth=2;fctx.stroke();
+  fctx.strokeStyle='rgba(226,239,221,.8)';fctx.lineWidth=1.4;fctx.beginPath();fctx.moveTo(w/2-190,h/2);fctx.lineTo(w/2+190,h/2);fctx.moveTo(w/2,h/2-190);fctx.lineTo(w/2,h/2+190);fctx.stroke();
+  fctx.fillStyle='#f3dfae';fctx.beginPath();fctx.arc(w/2,h/2,3,0,Math.PI*2);fctx.fill();
+  fctx.fillStyle='#e5eee2';fctx.font='12px system-ui';fctx.fillText('4×  ·  SCOPE',w/2-42,h/2+185);fctx.restore();
+ }else{
+  fctx.strokeStyle='rgba(232,246,236,.6)';fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(w/2-13,h/2);fctx.lineTo(w/2+13,h/2);fctx.moveTo(w/2,h/2-13);fctx.lineTo(w/2,h/2+13);fctx.stroke();
+ }
+}
+$('scopeToggle').addEventListener('click',()=>{scopeMode=!scopeMode;$('scopeToggle').setAttribute('aria-pressed',String(scopeMode));$('scopeToggle').textContent=scopeMode?'EXIT SCOPE':'SCOPE VIEW';drawFPS()});
+
 const ids=['angle','velocity','range','wind','windDir','gravity','drag','mass'];
 let path=[],shot=null,recoil=0,lastResult=null;
 const read=()=>Object.fromEntries(ids.map(id=>[id,Number($(id).value)]));
@@ -148,6 +191,7 @@ function draw(){
 $('fire').addEventListener('click',fire);
 $('reset').addEventListener('click',()=>{ids.forEach(id=>{const el=$(id);el.value=el.defaultValue});updateLabels();path=[];shot=null;recoil=0;$('status').textContent='READY · WAITING FOR SHOT';$('status').style.color='#80d8c4';['flight','distance','impactSpeed','energy'].forEach(id=>$(id).textContent='—');$('readout').textContent='ปรับตัวแปรทางฟิสิกส์ แล้วกด FIRE เพื่อทดลองยิง';draw()});
 draw();
+drawFPS();
 })();
 </script>
 </body>
