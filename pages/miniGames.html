@@ -48,7 +48,7 @@ button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:point
 .physics-item b{font-size:12px}.physics-item p{font-size:11px;line-height:1.5;color:#8fa5b0;margin:5px 0 0}
 .note{font-size:10px;color:#708894;margin:14px 0 0;line-height:1.6}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.physics-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){main{width:calc(100% - 22px);padding-top:76px}.back{top:12px;left:11px}.scene-foot{font-size:9px}.physics-grid{grid-template-columns:1fr}}
+@media(max-width:520px){main{width:calc(100% - 22px);padding-top:76px}.back{top:12px;left:11px}.scene-foot{font-size:9px}.physics-grid{grid-template-columns:1fr}.monitor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -71,6 +71,7 @@ button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:point
   <div class="monitor-cell"><span>Ammunition</span><b id="monAmmo">5 / 5</b><small>กระสุนคงเหลือ</small></div>
   <div class="monitor-cell"><span>Recoil</span><b id="monRecoil">—</b><small>แรงดีดจำลอง</small></div>
   <div class="monitor-cell"><span>Weapon sway</span><b id="monSway">—</b><small>แรงสั่นของกล้อง</small></div>
+  <div class="monitor-cell"><span>Stability</span><b id="monStability">—</b><small>ดัชนีความนิ่งของปืน</small></div>
   <div class="monitor-cell"><span>Stable range</span><b id="monStable">—</b><small>ระยะเสถียรโดยประมาณ</small></div>
   <div class="monitor-cell"><span>Predicted drop</span><b id="monDrop">—</b><small>ระยะตกจากโมเดลเกม</small></div>
   <div class="monitor-cell"><span>Camera</span><b id="monCamera">0° / 0°</b><small>แนวราบ / แนวดิ่ง</small></div>
@@ -160,7 +161,7 @@ window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(
 const ids=['angle','velocity','range','wind','windDir','gravity','drag','mass'];
 let path=[],shot=null,recoil=0,lastResult=null;
 const read=()=>Object.fromEntries(ids.map(id=>[id,Number($(id).value)]));
-function updateMonitor(){const v=read();const power=Math.round(v.velocity*.62+v.mass*100);const recoil=v.mass*v.velocity/12;const sway=v.wind*.8+recoil*.4+Math.abs(cameraYaw)*.015;const stability=Math.max(0,Math.min(100,100-v.wind*1.4-Math.abs(v.angle)*1.8-v.drag*500));const stableRange=Math.max(0,Math.round(250+v.velocity*2.1-v.wind*7-v.drag*1800));const drop=.5*v.gravity*Math.pow(v.range/Math.max(v.velocity,1),2);$('monWind').textContent=v.wind.toFixed(1)+' m/s '+(v.windDir<0?'←':v.windDir>0?'→':'·');$('monRange').textContent=v.range+' m';$('monPower').textContent=power+' PWR';$('monVelocity').textContent=v.velocity+' m/s';$('monAmmo').textContent=ammo+' / '+ammoCapacity;$('monRecoil').textContent=recoil.toFixed(1)+' G';$('monSway').textContent=sway.toFixed(1)+' G';$('monStable').textContent=stableRange+' m';$('monDrop').textContent=drop.toFixed(1)+' m';$('weaponStatus').textContent=ammo>0?'SYSTEM READY':'RELOAD REQUIRED';$('weaponStatus').style.color=ammo>0?'#70d6c8':'#f1b978';}
+function updateMonitor(){const v=read();const power=Math.round(v.velocity*.62+v.mass*100);const recoil=v.mass*v.velocity/12;const sway=v.wind*.8+recoil*.4+Math.abs(cameraYaw)*.015;const stability=Math.max(0,Math.min(100,100-v.wind*1.4-Math.abs(v.angle)*1.8-v.drag*500));const stableRange=Math.max(0,Math.round(250+v.velocity*2.1-v.wind*7-v.drag*1800));const drop=.5*v.gravity*Math.pow(v.range/Math.max(v.velocity,1),2);$('monWind').textContent=v.wind.toFixed(1)+' m/s '+(v.windDir<0?'←':v.windDir>0?'→':'·');$('monRange').textContent=v.range+' m';$('monPower').textContent=power+' PWR';$('monVelocity').textContent=v.velocity+' m/s';$('monAmmo').textContent=ammo+' / '+ammoCapacity;$('monRecoil').textContent=recoil.toFixed(1)+' G';$('monSway').textContent=sway.toFixed(1)+' G';$('monStability').textContent=stability.toFixed(0)+'%';$('monStable').textContent=stableRange+' m';$('monDrop').textContent=drop.toFixed(1)+' m';$('weaponStatus').textContent=ammo>0?'SYSTEM READY':'RELOAD REQUIRED';$('weaponStatus').style.color=ammo>0?'#70d6c8':'#f1b978';}
 function updateLabels(){const v=read();$('angleOut').textContent=v.angle+'°';$('velocityOut').textContent=v.velocity+' m/s';$('rangeOut').textContent=v.range+' m';$('windOut').textContent=v.wind+' m/s';$('windDirOut').textContent=v.windDir<0?'Crosswind ←':v.windDir>0?'Crosswind →':'No crosswind';$('gravityOut').textContent=v.gravity.toFixed(1)+' m/s²';$('dragOut').textContent=v.drag.toFixed(3);$('massOut').textContent=v.mass.toFixed(3)+' kg';updateMonitor()}
 ids.forEach(id=>$(id).addEventListener('input',updateLabels));updateLabels();
 function simulate(){
