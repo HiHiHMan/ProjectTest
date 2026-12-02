@@ -257,16 +257,19 @@ void main(){
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
   }else if(style<14.5){
-    // 14 / 15 — same fine, intersecting Prism Fluid wave mesh.
-    // Card 15 shares the geometry, with a slightly more fluid domain drift.
-    vec2 prismQ=q+flow*.10+vec2(drift*.012,-drift*.018);
-    float prismFine=fbm(prismQ*vec2(12.0,15.0)+flow*1.2+vec2(drift*.7,-drift*.5));
-    float a=sin(prismQ.x*36.0+prismQ.y*8.0+prismFine*5.0-drift*2.0);
-    float b=sin(prismQ.y*32.0-prismQ.x*10.0+n*5.0+drift*1.7);
-    float crosshatch=a*b;
-    structure=.5+.5*crosshatch;
-    highlight=pow(abs(crosshatch),10.0);
-    shade=(a+b)*.07;
+    // Card 15 — flowing rounded-triangle wave crests, with no sharp corners.
+    // A softened triangular profile keeps the broad sloping sides while rounding each crest.
+    vec2 waveQ=q+flow*.16+vec2(drift*.018,-drift*.026);
+    float waveWarp=fbm(waveQ*vec2(2.6,3.8)+vec2(drift*.11,-drift*.16));
+    float phase=waveQ.y*11.5+sin(waveQ.x*3.4+waveWarp*3.2-drift*.32)*2.0
+      +sin(waveQ.x*1.35-waveWarp*2.0+drift*.18)*.55-drift*1.25;
+    float triangle=1.0-abs(fract(phase/6.2831853)*2.0-1.0);
+    float roundedCrest=pow(clamp(triangle,0.0,1.0),.76);
+    float secondaryPhase=waveQ.y*5.8+sin(waveQ.x*2.0-waveWarp*2.4+drift*.2)*1.25-drift*.72;
+    float secondary=cos(secondaryPhase);
+    structure=.22+.58*roundedCrest+.20*(.5+.5*secondary);
+    highlight=pow(roundedCrest,5.5)*.42;
+    shade=(roundedCrest-.5)*.24+secondary*.055+(waveWarp-.5)*.08;
   }else{
     structure=.5;
     highlight=0.0;
