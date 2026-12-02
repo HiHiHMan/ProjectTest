@@ -200,27 +200,24 @@ void main(){
     highlight=pow(max(0.0,wave),13.0);
     shade=sin(front*.35)*.13;
   }else if(style<8.5){
-    // 09 — Blue Flame: an organic, softly warped mesh drifting like flowing silk.
-    vec2 flameQ=q+flow*.56+vec2(drift*.035,-drift*.055);
-    float flameWarp=fbm(flameQ*vec2(2.7,3.6)+vec2(drift*.12,-drift*.17));
-    float warpFine=fbm(flameQ*vec2(6.1,5.2)+vec2(-drift*.2,drift*.16));
-    float meshPhaseX=flameQ.x*10.2
-      +sin(flameQ.y*3.6+flameWarp*5.2-drift*.3)*1.72
-      +sin(flameQ.x*1.55+warpFine*2.1+drift*.2)*.52;
-    float meshPhaseY=flameQ.y*9.4
-      +sin(flameQ.x*3.25-flameWarp*4.8+drift*.27)*1.58
-      +sin(flameQ.y*1.45+warpFine*2.0-drift*.18)*.46;
-    float lineDistX=abs(sin(meshPhaseX));
-    float lineDistY=abs(sin(meshPhaseY));
-    float meshLineX=1.0-smoothstep(.035,.205,lineDistX);
-    float meshLineY=1.0-smoothstep(.035,.205,lineDistY);
-    float mesh=max(meshLineX,meshLineY);
-    float meshField=fbm(flameQ*vec2(4.2,5.0)+vec2(-drift*.16,drift*.2));
-    float flameBody=.5+.5*sin(meshPhaseX*.2+meshPhaseY*.19+meshField*4.4-drift*.42);
-    structure=.38+.62*flameBody;
-    // Keep intersections as continuous crossings, never brighter pinpoints.
-    highlight=mesh*.038;
-    shade=(flameBody-.5)*.23+(meshField-.5)*.13;
+    // Blue Flame — long branching currents with tapered, flame-like tips; no crosshatched net.
+    vec2 flameQ=q+flow*.34+vec2(drift*.045,-drift*.075);
+    float flameWarp=fbm(flameQ*vec2(2.2,3.1)+vec2(drift*.10,-drift*.17));
+    float flameFine=fbm(flameQ*vec2(5.4,7.2)+vec2(-drift*.19,drift*.24));
+    float trunk=sin(flameQ.x*7.2+flameWarp*5.0-drift*.72
+      +sin(flameQ.y*3.4+drift*.24)*1.8);
+    float branchA=sin(flameQ.x*13.0+flameQ.y*4.2+flameFine*4.0-drift*1.15);
+    float branchB=sin(flameQ.x*10.5-flameQ.y*5.8-flameWarp*3.8+drift*.92);
+    float flameRidge=1.0-smoothstep(.08,.48,abs(trunk+.24*sin(flameQ.y*5.0+drift*.4)));
+    float branchLines=max(
+      1.0-smoothstep(.10,.34,abs(branchA)),
+      1.0-smoothstep(.12,.38,abs(branchB))
+    );
+    float taperedBranches=branchLines*smoothstep(.28,.82,flameFine);
+    float flameBody=.5+.5*sin(trunk*1.35+flameWarp*4.2-drift*.55);
+    structure=.24+.48*flameBody+.28*flameRidge;
+    highlight=flameRidge*.16+taperedBranches*.075;
+    shade=(flameBody-.5)*.26+(flameWarp-.5)*.16-taperedBranches*.045;
   }else if(style<9.5){
     // 10 — thick viscous folds and soft ridges
     float fold=fbm(q*vec2(4.0,5.0)+vec2(sin(q.y*3.0),cos(q.x*3.0))*1.4+vec2(drift*.2,-drift*.4));
@@ -256,9 +253,39 @@ void main(){
     structure=.5+.5*crosshatch;
     highlight=pow(abs(crosshatch),10.0);
     shade=(a+b)*.07;
-  }else if(style<14.5){
+  }else if(style>11.5&&style<12.5){
+    // Rose Quartz Mesh — a dense, irregular foam net with rounded, uneven openings.
+    vec2 netQ=q+flow*.30+vec2(drift*.025,-drift*.038);
+    float netWarpA=fbm(netQ*vec2(2.8,3.7)+vec2(drift*.10,-drift*.14));
+    float netWarpB=fbm(netQ*vec2(5.2,4.1)+vec2(-drift*.16,drift*.19));
+    vec2 netP=netQ*vec2(16.0,13.0);
+    netP+=vec2((netWarpA-.5)*3.0+sin(netP.y*.22+drift*.2)*.65,
+               (netWarpB-.5)*2.7+sin(netP.x*.19-drift*.17)*.58);
+    float netX=abs(sin(netP.x+sin(netP.y*.31+netWarpA*3.0)*.24));
+    float netY=abs(sin(netP.y+sin(netP.x*.28-netWarpB*2.7)*.22));
+    float netWidthX=.07+.08*fbm(netP*.19+vec2(drift*.04,-drift*.06));
+    float netWidthY=.07+.09*fbm(netP*.17+vec2(-drift*.05,drift*.04));
+    float netLines=max(1.0-smoothstep(netWidthX,netWidthX+.12,netX),
+                       1.0-smoothstep(netWidthY,netWidthY+.13,netY));
+    float netInterior=.5+.5*sin(netP.x*.42+netP.y*.38+netWarpA*3.0-drift*.3);
+    structure=.20+.48*netInterior+.32*netLines;
+    highlight=netLines*.19;
+    shade=(netInterior-.5)*.16+(netWarpB-.5)*.12+netLines*.07;
+  }else if(style>12.5&&style<13.5){
+    // Rose Quartz Prism — broad, intersecting curved facets and soft prismatic ridges.
+    vec2 prismQ=q+flow*.22+vec2(drift*.022,-drift*.031);
+    float prismWarp=fbm(prismQ*vec2(2.4,3.2)+vec2(drift*.09,-drift*.13));
+    float facetA=sin(prismQ.x*9.0+prismQ.y*5.0+prismWarp*4.2-drift*.62);
+    float facetB=sin(prismQ.y*10.5-prismQ.x*4.2-prismWarp*3.6+drift*.48);
+    float facetC=sin((prismQ.x+prismQ.y*.62)*6.2+prismWarp*5.0-drift*.36);
+    float prismField=facetA*.43+facetB*.34+facetC*.23;
+    float prismRidge=pow(max(0.0,prismField),4.0);
+    float facetShade=smoothstep(-.62,.72,prismField);
+    structure=.18+.66*facetShade+.16*prismRidge;
+    highlight=prismRidge*.34;
+    shade=prismField*.22+(prismWarp-.5)*.12;
+  }else if(style>13.5){
     // Card 15 — flowing rounded-triangle wave crests, with no sharp corners.
-    // A softened triangular profile keeps the broad sloping sides while rounding each crest.
     vec2 waveQ=q+flow*.16+vec2(drift*.018,-drift*.026);
     float waveWarp=fbm(waveQ*vec2(2.6,3.8)+vec2(drift*.11,-drift*.16));
     float phase=waveQ.y*11.5+sin(waveQ.x*3.4+waveWarp*3.2-drift*.32)*2.0
@@ -772,7 +799,7 @@ void main(){
 }`;
 function compile(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh}
 try{const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const pos=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);const loc=n=>gl.getUniformLocation(program,n);const U={resolution:loc('uResolution'),time:loc('uTime'),seed:loc('uSeed'),style:loc('uStyle'),mode:loc('uMode'),c1:loc('c1'),c2:loc('c2'),c3:loc('c3')};const cards=[...document.querySelectorAll('.art')].map((el,i)=>{const layer=document.createElement('canvas');layer.className='liquid-layer';layer.setAttribute('aria-hidden','true');el.prepend(layer);return{el,index:i,layer,ctx:layer.getContext('2d',{alpha:true})}});
-let dpr=1;function resize(){dpr=Math.min(window.devicePixelRatio||1,1.35)}window.addEventListener('resize',resize,{passive:true});resize();gl.disable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);let lastFrame=0;function render(now){if(now-lastFrame<33){requestAnimationFrame(render);return}lastFrame=now;gl.useProgram(program);gl.uniform1f(U.time,now*.001);cards.forEach(card=>{const i=card.index,r=card.el.getBoundingClientRect();if(r.width<=0||r.height<=0||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return;const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(card.layer.width!==w||card.layer.height!==h){card.layer.width=w;card.layer.height=h}if(glCanvas.width!==w||glCanvas.height!==h){glCanvas.width=w;glCanvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.seed,i*.173);gl.uniform1f(U.style,studies[i][2]==='smoke'?(i-2+13)%13:(i===14?14:((i===3||i===10)?11:(i===5?12:i===6?13:(i<5?i:(i-2+12)%12)))));gl.uniform1f(U.mode,studies[i][2]==='smoke'?1:0);gl.uniform3f(U.c1,.66,.79,.81);gl.uniform3f(U.c2,.34,.49,.52);gl.uniform3f(U.c3,.055,.105,.125);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.finish();card.ctx.clearRect(0,0,w,h);card.ctx.drawImage(glCanvas,0,0,w,h)});requestAnimationFrame(render)}requestAnimationFrame(render);
+let dpr=1;function resize(){dpr=Math.min(window.devicePixelRatio||1,1.35)}window.addEventListener('resize',resize,{passive:true});resize();gl.disable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);let lastFrame=0;function render(now){if(now-lastFrame<33){requestAnimationFrame(render);return}lastFrame=now;gl.useProgram(program);gl.uniform1f(U.time,now*.001);cards.forEach(card=>{const i=card.index,r=card.el.getBoundingClientRect();if(r.width<=0||r.height<=0||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return;const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(card.layer.width!==w||card.layer.height!==h){card.layer.width=w;card.layer.height=h}if(glCanvas.width!==w||glCanvas.height!==h){glCanvas.width=w;glCanvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(U.resolution,w,h);gl.uniform1f(U.seed,i*.173);const liquidStyles=[0,1,2,5,4,12,13,6,7,3,8,9,10,11,14];gl.uniform1f(U.style,studies[i][2]==='smoke'?(i-2+13)%13:liquidStyles[i]);gl.uniform1f(U.mode,studies[i][2]==='smoke'?1:0);gl.uniform3f(U.c1,.66,.79,.81);gl.uniform3f(U.c2,.34,.49,.52);gl.uniform3f(U.c3,.055,.105,.125);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.finish();card.ctx.clearRect(0,0,w,h);card.ctx.drawImage(glCanvas,0,0,w,h)});requestAnimationFrame(render)}requestAnimationFrame(render);
 }catch(e){console.warn('Liquid shader fallback:',e);cards.forEach(card=>card.layer.remove());fallback()}}
 </script>
 </body></html>
