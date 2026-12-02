@@ -129,7 +129,7 @@ function draw(){
  for(let i=0;i<7;i++){const y=ground-i*58;ctx.strokeStyle='rgba(157,204,216,.10)';ctx.beginPath();ctx.moveTo(margin,y);ctx.lineTo(w-30,y);ctx.stroke()}
  ctx.fillStyle='#253c37';ctx.fillRect(0,ground,w,h-ground);
  ctx.strokeStyle='#789e91';ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(w,ground);ctx.stroke();
- const targetX=margin+(p.range/maxX)*(w-margin-70),targetY=ground-155;
+ const targetX=margin+(p.range/maxX)*(w-margin-70),targetY=ground-18;
  ctx.strokeStyle='#f2d8a0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(targetX,targetY-42);ctx.lineTo(targetX,targetY+42);ctx.moveTo(targetX-24,targetY);ctx.lineTo(targetX+24,targetY);ctx.stroke();
  ctx.fillStyle='#f2d8a0';ctx.beginPath();ctx.arc(targetX,targetY,7,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#b4cbd2';ctx.font='12px system-ui';ctx.fillText('TARGET',targetX-24,targetY-54);ctx.fillText(p.range+' m',targetX-20,ground+22);
