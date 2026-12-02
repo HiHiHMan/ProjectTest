@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b1821
 .fps-tools span{font-size:11px;color:#8fa7b3}.fps-tools button{background:#203944;color:#d9f4f3;border:1px solid #65cbd455}
 .fps-tools button[aria-pressed="true"]{background:#5ac8c7;color:#07151b}
 
-.scene-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:#8298a5;font-size:11px}
+.monitor{margin:0 0 16px;padding:16px}.monitor-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.monitor-head strong{font-size:12px;letter-spacing:.13em;text-transform:uppercase}.monitor-head span{font-size:10px;color:#70d6c8;letter-spacing:.1em}.monitor-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.monitor-cell{background:#07131b;border:1px solid #75b6c51c;border-radius:9px;padding:10px;min-width:0}.monitor-cell span{display:block;color:#8298a5;font-size:9px;letter-spacing:.08em;text-transform:uppercase}.monitor-cell b{display:block;color:#c9f0e9;font-size:15px;margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.monitor-cell small{display:block;color:#728b97;font-size:9px;margin-top:3px}.fps-hint{font-size:10px;color:#79929e;padding:0 16px 12px}.scene-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:#8298a5;font-size:11px}
 .controls{padding:18px}.controls h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 16px}
 .control{margin:0 0 16px}.control-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#a9bbc4;font-size:12px}
 output{color:#78d5dc;font-variant-numeric:tabular-nums}
@@ -58,7 +58,23 @@ button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:point
 <section class="panel fps-panel">
 <div class="scene-head"><strong>First-person view</strong><span class="status">SNIPER RIFLE · FIELD VIEW</span></div>
 <div class="fps-viewport"><canvas id="fpsView" width="960" height="540" aria-label="มุมมองบุคคลที่หนึ่งพร้อมปืนสไนเปอร์และกล้องเล็ง"></canvas></div>
-<div class="fps-tools"><span>FIRST PERSON · HOLD POSITION</span><button id="scopeToggle" type="button" aria-pressed="false">SCOPE VIEW</button></div>
+<div class="fps-tools"><span>DRAG / WASD / ARROW KEYS · R TO RELOAD</span><button id="scopeToggle" type="button" aria-pressed="false">SCOPE VIEW</button></div>
+<div class="fps-hint">ลากเมาส์บนภาพเพื่อหมุนกล้อง · ใช้ W A S D หรือปุ่มลูกศรเพื่อเล็ง · เลื่อนล้อเมาส์เพื่อปรับซูมในโหมด Scope</div>
+</section>
+<section class="panel monitor">
+ <div class="monitor-head"><strong>Field & weapon monitor</strong><span id="weaponStatus">SYSTEM READY</span></div>
+ <div class="monitor-grid">
+  <div class="monitor-cell"><span>Wind</span><b id="monWind">8.0 m/s →</b><small>แรงลม / ทิศทาง</small></div>
+  <div class="monitor-cell"><span>Target range</span><b id="monRange">700 m</b><small>ระยะเป้าหมาย</small></div>
+  <div class="monitor-cell"><span>Weapon power</span><b id="monPower">—</b><small>ค่าพลังเกม</small></div>
+  <div class="monitor-cell"><span>Muzzle velocity</span><b id="monVelocity">—</b><small>ความเร็วต้นจำลอง</small></div>
+  <div class="monitor-cell"><span>Ammunition</span><b id="monAmmo">5 / 5</b><small>กระสุนคงเหลือ</small></div>
+  <div class="monitor-cell"><span>Recoil</span><b id="monRecoil">—</b><small>แรงดีดจำลอง</small></div>
+  <div class="monitor-cell"><span>Weapon sway</span><b id="monSway">—</b><small>แรงสั่นของกล้อง</small></div>
+  <div class="monitor-cell"><span>Stable range</span><b id="monStable">—</b><small>ระยะเสถียรโดยประมาณ</small></div>
+  <div class="monitor-cell"><span>Predicted drop</span><b id="monDrop">—</b><small>ระยะตกจากโมเดลเกม</small></div>
+  <div class="monitor-cell"><span>Camera</span><b id="monCamera">0° / 0°</b><small>แนวราบ / แนวดิ่ง</small></div>
+ </div>
 </section>
 <div class="layout">
 <section class="panel">
@@ -102,16 +118,17 @@ button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:point
 <script>
 (()=>{
 const $=id=>document.getElementById(id), canvas=$('scene'),ctx=canvas.getContext('2d');
-const fps=$('fpsView'),fctx=fps.getContext('2d');let scopeMode=false;
+const fps=$('fpsView'),fctx=fps.getContext('2d');let scopeMode=false,cameraYaw=0,cameraPitch=0,zoom=1,dragging=false,lastPointer=null,ammo=5;const ammoCapacity=5;
 function drawFPS(){
  const w=fps.width,h=fps.height;
  fctx.clearRect(0,0,w,h);
+ fctx.save();fctx.translate(w/2-cameraYaw*4,h/2+cameraPitch*3);fctx.scale((scopeMode?1.8:1)*zoom,(scopeMode?1.8:1)*zoom);fctx.translate(-w/2,-h/2);
  const sky=fctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#172f43');sky.addColorStop(.58,'#78959a');sky.addColorStop(1,'#d1c5a2');fctx.fillStyle=sky;fctx.fillRect(0,0,w,h);
  fctx.fillStyle='#536d57';fctx.beginPath();fctx.moveTo(0,310);fctx.lineTo(130,255);fctx.lineTo(250,300);fctx.lineTo(390,245);fctx.lineTo(540,305);fctx.lineTo(710,250);fctx.lineTo(960,300);fctx.lineTo(960,540);fctx.lineTo(0,540);fctx.fill();
  fctx.fillStyle='#344d42';fctx.beginPath();fctx.moveTo(0,365);fctx.lineTo(190,320);fctx.lineTo(350,350);fctx.lineTo(550,310);fctx.lineTo(760,355);fctx.lineTo(960,325);fctx.lineTo(960,540);fctx.lineTo(0,540);fctx.fill();
  for(let i=0;i<18;i++){const x=(i*71+25)%960,y=350+(i*37)%130;fctx.fillStyle=i%2?'#263e36':'#405b45';fctx.beginPath();fctx.arc(x,y,12+(i%4)*4,0,Math.PI*2);fctx.fill()}
  // distant target silhouette
- const tx=690,ty=300;fctx.fillStyle='#d4c5a2';fctx.beginPath();fctx.arc(tx,ty-18,10,0,Math.PI*2);fctx.fill();fctx.fillRect(tx-8,ty-8,16,36);fctx.fillRect(tx-15,ty+2,30,7);
+ const tx=690-cameraYaw*3.2,ty=300+cameraPitch*2.2;fctx.fillStyle='#d4c5a2';fctx.beginPath();fctx.arc(tx,ty-18,10,0,Math.PI*2);fctx.fill();fctx.fillRect(tx-8,ty-8,16,36);fctx.fillRect(tx-15,ty+2,30,7);
  // first-person rifle body, stylized game prop
  fctx.save();fctx.translate(505,540);fctx.rotate(-.025);
  fctx.fillStyle='#111a1c';fctx.beginPath();fctx.moveTo(-110,0);fctx.lineTo(-65,-105);fctx.lineTo(38,-125);fctx.lineTo(150,-85);fctx.lineTo(270,-48);fctx.lineTo(330,0);fctx.closePath();fctx.fill();
@@ -120,6 +137,7 @@ function drawFPS(){
  fctx.fillStyle='#0b1115';fctx.fillRect(15,-182,185,37);fctx.fillRect(60,-194,95,14);
  fctx.fillStyle='#60757b';fctx.fillRect(28,-177,158,5);fctx.fillStyle='#0a1014';fctx.fillRect(195,-147,130,12);
  fctx.fillStyle='#202b2f';fctx.beginPath();fctx.moveTo(-35,-70);fctx.lineTo(25,-65);fctx.lineTo(70,0);fctx.lineTo(-10,0);fctx.closePath();fctx.fill();
+ fctx.restore();
  fctx.restore();
  if(scopeMode){
   fctx.save();fctx.fillStyle='rgba(0,0,0,.88)';fctx.beginPath();fctx.rect(0,0,w,h);fctx.arc(w/2,h/2,218,0,Math.PI*2,true);fctx.fill('evenodd');
@@ -132,12 +150,18 @@ function drawFPS(){
   fctx.strokeStyle='rgba(232,246,236,.6)';fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(w/2-13,h/2);fctx.lineTo(w/2+13,h/2);fctx.moveTo(w/2,h/2-13);fctx.lineTo(w/2,h/2+13);fctx.stroke();
  }
 }
-$('scopeToggle').addEventListener('click',()=>{scopeMode=!scopeMode;$('scopeToggle').setAttribute('aria-pressed',String(scopeMode));$('scopeToggle').textContent=scopeMode?'EXIT SCOPE':'SCOPE VIEW';drawFPS()});
+$('scopeToggle').addEventListener('click',()=>{scopeMode=!scopeMode;zoom=1;$('scopeToggle').setAttribute('aria-pressed',String(scopeMode));$('scopeToggle').textContent=scopeMode?'EXIT SCOPE':'SCOPE VIEW';drawFPS()});
+fps.addEventListener('pointerdown',e=>{dragging=true;lastPointer={x:e.clientX,y:e.clientY};fps.setPointerCapture(e.pointerId)});
+fps.addEventListener('pointermove',e=>{if(!dragging||!lastPointer)return;const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;cameraYaw=Math.max(-90,Math.min(90,cameraYaw-dx*.12));cameraPitch=Math.max(-45,Math.min(45,cameraPitch+dy*.12));lastPointer={x:e.clientX,y:e.clientY};$('monCamera').textContent=cameraYaw.toFixed(0)+'° / '+cameraPitch.toFixed(0)+'°';drawFPS()});
+const stopDrag=()=>{dragging=false;lastPointer=null};fps.addEventListener('pointerup',stopDrag);fps.addEventListener('pointercancel',stopDrag);
+fps.addEventListener('wheel',e=>{e.preventDefault();if(scopeMode){zoom=Math.max(.75,Math.min(1.8,zoom+(e.deltaY<0?.08:-.08)));drawFPS()}},{passive:false});
+window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;const step=2.5;let moved=true;switch(e.key.toLowerCase()){case'a':case'arrowleft':cameraYaw=Math.max(-90,cameraYaw-step);break;case'd':case'arrowright':cameraYaw=Math.min(90,cameraYaw+step);break;case'w':case'arrowup':cameraPitch=Math.max(-45,cameraPitch-step);break;case's':case'arrowdown':cameraPitch=Math.min(45,cameraPitch+step);break;case'r':ammo=ammoCapacity;updateMonitor();break;default:moved=false}if(moved){$('monCamera').textContent=cameraYaw.toFixed(0)+'° / '+cameraPitch.toFixed(0)+'°';drawFPS()}});
 
 const ids=['angle','velocity','range','wind','windDir','gravity','drag','mass'];
 let path=[],shot=null,recoil=0,lastResult=null;
 const read=()=>Object.fromEntries(ids.map(id=>[id,Number($(id).value)]));
-function updateLabels(){const v=read();$('angleOut').textContent=v.angle+'°';$('velocityOut').textContent=v.velocity+' m/s';$('rangeOut').textContent=v.range+' m';$('windOut').textContent=v.wind+' m/s';$('windDirOut').textContent=v.windDir<0?'Crosswind ←':v.windDir>0?'Crosswind →':'No crosswind';$('gravityOut').textContent=v.gravity.toFixed(1)+' m/s²';$('dragOut').textContent=v.drag.toFixed(3);$('massOut').textContent=v.mass.toFixed(3)+' kg'}
+function updateMonitor(){const v=read();const power=Math.round(v.velocity*.62+v.mass*100);const recoil=v.mass*v.velocity/12;const sway=v.wind*.8+recoil*.4+Math.abs(cameraYaw)*.015;const stability=Math.max(0,Math.min(100,100-v.wind*1.4-Math.abs(v.angle)*1.8-v.drag*500));const stableRange=Math.max(0,Math.round(250+v.velocity*2.1-v.wind*7-v.drag*1800));const drop=.5*v.gravity*Math.pow(v.range/Math.max(v.velocity,1),2);$('monWind').textContent=v.wind.toFixed(1)+' m/s '+(v.windDir<0?'←':v.windDir>0?'→':'·');$('monRange').textContent=v.range+' m';$('monPower').textContent=power+' PWR';$('monVelocity').textContent=v.velocity+' m/s';$('monAmmo').textContent=ammo+' / '+ammoCapacity;$('monRecoil').textContent=recoil.toFixed(1)+' G';$('monSway').textContent=sway.toFixed(1)+' G';$('monStable').textContent=stableRange+' m';$('monDrop').textContent=drop.toFixed(1)+' m';$('weaponStatus').textContent=ammo>0?'SYSTEM READY':'RELOAD REQUIRED';$('weaponStatus').style.color=ammo>0?'#70d6c8':'#f1b978';}
+function updateLabels(){const v=read();$('angleOut').textContent=v.angle+'°';$('velocityOut').textContent=v.velocity+' m/s';$('rangeOut').textContent=v.range+' m';$('windOut').textContent=v.wind+' m/s';$('windDirOut').textContent=v.windDir<0?'Crosswind ←':v.windDir>0?'Crosswind →':'No crosswind';$('gravityOut').textContent=v.gravity.toFixed(1)+' m/s²';$('dragOut').textContent=v.drag.toFixed(3);$('massOut').textContent=v.mass.toFixed(3)+' kg';updateMonitor()}
 ids.forEach(id=>$(id).addEventListener('input',updateLabels));updateLabels();
 function simulate(){
  const p=read(),a=p.angle*Math.PI/180,dt=1/240;
@@ -154,7 +178,8 @@ function simulate(){
  return {points,x,y,z,t,vx,vy,vz,travel,speed:Math.hypot(vx,vy,vz)};
 }
 function fire(){
- shot=simulate();path=shot.points;recoil=1;
+ if(ammo<=0){$('status').textContent='EMPTY · PRESS R TO RELOAD';$('status').style.color='#f1b978';updateMonitor();return}
+ ammo--;updateMonitor();shot=simulate();path=shot.points;recoil=1;cameraPitch=Math.max(-45,Math.min(45,cameraPitch+1.2));drawFPS();
  const p=read(),hitY=shot.y,hitZ=shot.z,targetY=0,targetZ=0;
  const verticalMiss=hitY-targetY,sideMiss=hitZ-targetZ;
  const hit=Math.abs(verticalMiss)<Math.max(3,p.range*.009)&&Math.abs(sideMiss)<Math.max(3,p.range*.009);
@@ -189,7 +214,7 @@ function draw(){
  recoil*=.88;
 }
 $('fire').addEventListener('click',fire);
-$('reset').addEventListener('click',()=>{ids.forEach(id=>{const el=$(id);el.value=el.defaultValue});updateLabels();path=[];shot=null;recoil=0;$('status').textContent='READY · WAITING FOR SHOT';$('status').style.color='#80d8c4';['flight','distance','impactSpeed','energy'].forEach(id=>$(id).textContent='—');$('readout').textContent='ปรับตัวแปรทางฟิสิกส์ แล้วกด FIRE เพื่อทดลองยิง';draw()});
+$('reset').addEventListener('click',()=>{ids.forEach(id=>{const el=$(id);el.value=el.defaultValue});ammo=ammoCapacity;cameraYaw=0;cameraPitch=0;zoom=1;scopeMode=false;$('scopeToggle').setAttribute('aria-pressed','false');$('scopeToggle').textContent='SCOPE VIEW';$('monCamera').textContent='0° / 0°';updateLabels();drawFPS();path=[];shot=null;recoil=0;$('status').textContent='READY · WAITING FOR SHOT';$('status').style.color='#80d8c4';['flight','distance','impactSpeed','energy'].forEach(id=>$(id).textContent='—');$('readout').textContent='ปรับตัวแปรทางฟิสิกส์ แล้วกด FIRE เพื่อทดลองยิง';draw()});
 draw();
 drawFPS();
 })();
