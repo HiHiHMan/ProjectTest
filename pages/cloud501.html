@@ -55,78 +55,81 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     uniform vec2 u_pointer;
     uniform sampler2D u_mask;
 
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float noise(vec2 p){
       vec2 i=floor(p),f=fract(p);
       f=f*f*(3.0-2.0*f);
-      return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),
-                 mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0)),f.x),f.y);
+      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+                 mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
     }
     float fbm(vec2 p){
-      float value=0.0,amp=.5;
-      for(int i=0;i<5;i++){
-        value+=noise(p)*amp;
-        p=p*2.02+vec2(13.7,8.3);
-        amp*=.5;
-      }
-      return value;
+      float v=0.,a=.5;
+      for(int i=0;i<5;i++){v+=noise(p)*a;p=p*2.03+vec2(17.1,9.2);a*=.5;}
+      return v;
     }
-    float maskAt(vec2 uv){ return texture2D(u_mask,uv).r; }
+    float outline(vec2 p){return texture2D(u_mask,p).r;}
 
     void main(){
       vec2 uv=gl_FragCoord.xy/u_resolution;
       float aspect=u_resolution.x/u_resolution.y;
-      vec2 fit=vec2(1.0);
-      if(aspect>800.0/420.0) fit.x=(800.0/420.0)/aspect;
-      else fit.y=aspect/(800.0/420.0);
-      vec2 cloudUV=(uv-.5)/fit+.5;
-      vec2 p=(cloudUV-.5)*vec2(1.9,1.0);
+      vec2 fit=vec2(1.);
+      if(aspect>800./420.)fit.x=(800./420.)/aspect;
+      else fit.y=aspect/(800./420.);
+      vec2 cuv=(uv-.5)/fit+.5;
       float t=u_time;
 
-      vec3 skyTop=vec3(.075,.19,.34);
-      vec3 skyBottom=vec3(.66,.78,.86);
-      float skyMix=smoothstep(0.0,1.0,uv.y);
-      vec3 color=mix(skyBottom,skyTop,skyMix);
-      float haze=exp(-pow((uv.y-.22)*3.0,2.0));
-      color+=vec3(.10,.13,.15)*haze*.28;
+      vec3 sky=mix(vec3(.67,.79,.88),vec3(.075,.17,.31),smoothstep(0.,1.,uv.y));
+      float haze=exp(-pow((uv.y-.24)*3.2,2.))*0.18;
+      sky+=vec3(.12,.15,.17)*haze;
+      vec2 p=(cuv-.5)*vec2(1.90,1.0);
+      float skyNoise=fbm(p*3.+vec2(t*.004,0.));
+      sky+=(skyNoise-.5)*vec3(.018,.025,.032);
 
-      // Fine atmospheric variation in the open sky.
-      float skyNoise=fbm(p*vec2(2.0,3.0)+vec2(t*.003,0.0));
-      color+=vec3(.018,.025,.032)*(skyNoise-.5);
+      // Ray-march through a shallow 3D volume. The SVG is only the outer envelope;
+      // density, depth, erosion and lighting are generated inside that volume.
+      vec2 drift=vec2(-.012*sin(t*.07),.008*sin(t*.05));
+      vec2 q=cuv+drift;
+      vec2 lightDir=normalize(vec2(-.65,.76)+u_pointer*vec2(.18,.12));
+      vec3 accum=vec3(0.);
+      float trans=1.;
 
-      // Keep the silhouette broad and recognizable while the interior vapor evolves.
-      vec2 cloudP=p+vec2(-.012*sin(t*.08),.008*sin(t*.06));
-      vec2 maskUV=cloudUV+vec2(-.0015*sin(t*.08),.001*sin(t*.06));
-      float mask=maskAt(maskUV);
-      float large=fbm(cloudP*vec2(2.5,4.2)+vec2(t*.012,-t*.004));
-      float billows=fbm(cloudP*vec2(6.5,9.0)+vec2(-t*.009,t*.006));
-      float wisps=fbm(cloudP*vec2(15.0,20.0)+vec2(t*.006,-t*.008));
-      float volume=large*.52+billows*.34+wisps*.14;
+      for(int i=0;i<30;i++){
+        float z=-.48+float(i)*.032;
+        float depthShape=sqrt(max(0.,1.-(z/.53)*(z/.53)));
+        vec2 bend=vec2(z*.055*sin(t*.11+z*3.),z*.025*cos(t*.09+z*4.));
+        vec2 sampleUV=q+bend;
+        float bound=outline(sampleUV);
+        float broad=fbm((p+bend*1.5)*vec2(3.2,4.8)+vec2(z*2.8+t*.012,-t*.008));
+        float mid=fbm((p+bend)*vec2(8.5,11.)+vec2(-t*.018,z*5.));
+        float detail=fbm((p+bend)*vec2(18.,23.)+vec2(t*.012,z*8.));
+        float erosion=(broad-.48)*.18+(mid-.5)*.10+(detail-.5)*.035;
+        float edge=smoothstep(.02,.20,bound+erosion);
+        float body=smoothstep(.20,.62,broad*.62+mid*.30+detail*.08);
+        float density=edge*depthShape*mix(.52,1.,body);
+        density*=smoothstep(-.49,-.30,z)* (1.-smoothstep(.35,.50,z))*.105;
 
-      vec2 lightDir=normalize(vec2(-.62,.78)+u_pointer*vec2(.22,.14));
-      float lightBand=clamp(.54+cloudP.y*.28+lightDir.y*.12,0.0,1.0);
-      float underside=1.0-smoothstep(-.42,-.04,cloudP.y);
-      vec3 shade=vec3(.31,.43,.56);
-      vec3 mid=vec3(.77,.85,.91);
-      vec3 bright=vec3(1.0,.99,.96);
-      vec3 cloudColor=mix(shade,mid,smoothstep(.25,.72,volume));
-      cloudColor=mix(cloudColor,bright,smoothstep(.52,.82,volume)*lightBand);
-      cloudColor=mix(cloudColor,vec3(.40,.53,.66),underside*.27);
+        // Directional self-lighting gives the cloud rounded, layered volume.
+        float lightNoise=fbm((p+bend+lightDir.xy*.035)*vec2(5.5,7.)+vec2(z*4.,t*.01));
+        float silver=clamp(.52+lightDir.y*.24+(lightNoise-.5)*.45+z*.18,0.,1.);
+        float underside=1.-smoothstep(-.30,.18,p.y);
+        vec3 lit=mix(vec3(.38,.50,.64),vec3(.91,.95,.97),silver);
+        lit=mix(lit,vec3(1.,.99,.96),smoothstep(.58,.82,broad)*.55);
+        lit=mix(lit,vec3(.34,.45,.58),underside*.48);
+        float stepAlpha=1.-exp(-density);
+        accum+=trans*lit*stepAlpha;
+        trans*=1.-stepAlpha;
+      }
 
-      // A narrow luminous rim gives the vapor depth without a blurry outer glow.
-      float rim=1.0-smoothstep(.0,.045,abs(maskAt(maskUV+vec2(.001,0.0))-mask));
-      cloudColor+=vec3(.12,.16,.18)*rim*.16;
-      float alpha=mask*(.90+volume*.10);
-      color=mix(color,cloudColor,alpha);
-
-      // A restrained contact shadow separates the cloud's lower edge from the sky.
-      float shadowMask=maskAt(maskUV+vec2(0.0,.012));
-      float shadow=shadowMask*(1.0-mask)*.10;
-      color=mix(color,vec3(.22,.34,.46),shadow);
-
-      gl_FragColor=vec4(pow(max(color,0.0),vec3(.96)),1.0);
+      float alpha=1.-trans;
+      vec3 result=accum+sky*trans;
+      // Subtle bright edge from scattered light, not a flat outline stroke.
+      float edge0=outline(q);
+      float edge1=outline(q+vec2(.002,0.));
+      float rim=clamp(abs(edge0-edge1)*1.8,0.,1.)*alpha;
+      result+=vec3(.10,.14,.16)*rim*.12;
+      gl_FragColor=vec4(pow(max(result,0.),vec3(.96)),1.);
     }
-  `;
+  `;;
   function compile(type,source){
     const shader=gl.createShader(type);
     gl.shaderSource(shader,source);
