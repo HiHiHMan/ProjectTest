@@ -3,145 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#09111e">
+<meta name="theme-color" content="#9eb8ca">
 <title>Cloud501 — ProjectTest</title>
 <style>
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
-body{background:#09111e;color:#eef5ff;font-family:Inter,"Segoe UI",sans-serif}
+body{background:#9eb8ca;color:#f5f8fa;font-family:Inter,"Segoe UI",sans-serif}
 #cloud-scene{position:fixed;inset:0;width:100%;height:100%;display:block}
 .overlay{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,4vw,54px);pointer-events:none}
 .topline,.bottomline{display:flex;align-items:center;justify-content:space-between;gap:20px}
-.back{pointer-events:auto;color:#d7e5f6;text-decoration:none;border:1px solid #d5e6ff35;border-radius:999px;padding:10px 15px;font-size:11px;letter-spacing:.1em;background:#0a172633;backdrop-filter:blur(12px);transition:.2s}
-.back:hover{background:#d5e6ff18;border-color:#d5e6ff88}
-.eyebrow{margin:0 0 12px;color:#b7d8f2;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase}
+.back{pointer-events:auto;color:#f2f7fb;text-decoration:none;border:1px solid #fff5;border-radius:999px;padding:10px 15px;font-size:11px;letter-spacing:.1em;background:#314b6030;backdrop-filter:blur(10px)}
+.eyebrow{margin:0 0 12px;color:#f0f6fa;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase}
 h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em;line-height:.95}
-.subtitle{margin:13px 0 0;color:#b5c5d5;font-size:clamp(11px,1.2vw,14px);letter-spacing:.035em}
-.bottomline{color:#b3c4d5a6;font-size:9px;letter-spacing:.17em;text-transform:uppercase}
+.subtitle{margin:13px 0 0;color:#f1f5f8;font-size:clamp(11px,1.2vw,14px);letter-spacing:.035em}
+.bottomline{color:#f0f5f8b8;font-size:9px;letter-spacing:.17em;text-transform:uppercase}
 .hint{text-align:right}
 @media(max-width:560px){.overlay{padding:22px 18px}.bottomline{font-size:8px}.subtitle{max-width:260px;line-height:1.6}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<canvas id="cloud-scene" aria-label="A large, softly illuminated, naturally shaped cloud moving slowly across a blue sky"></canvas>
+<canvas id="cloud-scene" aria-label="Soft procedural volumetric cloud"></canvas>
 <main class="overlay">
   <div class="topline">
     <div>
       <p class="eyebrow">Procedural atmosphere · 001</p>
       <h1>Cloud501</h1>
-      <p class="subtitle">A sculpted cloud silhouette, filled with light and moving vapor.</p>
+      <p class="subtitle">A soft cloud formed by drifting vapor and scattered light.</p>
     </div>
     <a class="back" href="../index.html">← EXPERIMENTS</a>
   </div>
-  <div class="bottomline"><span>WEBGL / VOLUMETRIC CLOUD</span><span class="hint">Move pointer to shift the light<br>Slow, continuous motion</span></div>
+  <div class="bottomline"><span>WEBGL / PROCEDURAL VAPOR</span><span class="hint">Slow internal circulation<br>Soft atmospheric edges</span></div>
 </main>
 <script>
 (()=>{
   const canvas=document.getElementById('cloud-scene');
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'});
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
   if(!gl){
     document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:50% 20px auto;text-align:center;color:white">WebGL is not supported in this browser.</p>');
     return;
   }
+
   const vertex=`
     attribute vec2 a_position;
     void main(){gl_Position=vec4(a_position,0.0,1.0);}
   `;
+
   const fragment=`
-    precision highp float;
+    precision mediump float;
     uniform vec2 u_resolution;
     uniform float u_time;
-    uniform vec2 u_pointer;
-    uniform sampler2D u_mask;
+    uniform sampler2D u_shape;
 
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float hash(vec2 p){
+      p=fract(p*vec2(123.34,456.21));
+      p+=dot(p,p+45.32);
+      return fract(p.x*p.y);
+    }
     float noise(vec2 p){
       vec2 i=floor(p),f=fract(p);
       f=f*f*(3.0-2.0*f);
-      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
-                 mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
+      float a=hash(i),b=hash(i+vec2(1.0,0.0));
+      float c=hash(i+vec2(0.0,1.0)),d=hash(i+vec2(1.0,1.0));
+      return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
     }
     float fbm(vec2 p){
-      float v=0.,a=.5;
-      for(int i=0;i<2;i++){v+=noise(p)*a;p=p*2.03+vec2(17.1,9.2);a*=.5;}
-      return v;
+      float n=0.0;
+      n+=noise(p)*0.62;
+      n+=noise(p*2.03+vec2(13.7,8.2))*0.28;
+      n+=noise(p*4.07-vec2(5.1,17.4))*0.10;
+      return n;
     }
-    float outline(vec2 p){return texture2D(u_mask,p).r;}
-
-    // A low-cost divergence-free flow field (curl of a scalar stream function).
-    // It bends vapor paths into slow, continuous swirls without moving the SVG boundary.
     vec2 curlFlow(vec2 p,float t){
-      float ax=p.x*2.4+t*.20;
-      float ay=p.y*2.8-t*.16;
+      float a=p.x*2.2+t*0.13;
+      float b=p.y*2.7-t*0.10;
       return vec2(
-        2.8*sin(ax)*cos(ay)+1.1*cos(p.y*5.0+t*.11),
-        -2.4*cos(ax)*sin(ay)-1.0*sin(p.x*4.6-t*.13)
+        2.2*sin(a)*cos(b)+0.8*cos(p.y*4.0+t*0.07),
+        -1.8*cos(a)*sin(b)-0.7*sin(p.x*4.4-t*0.08)
       );
     }
+    float shapeAt(vec2 p){return texture2D(u_shape,p).r;}
 
     void main(){
       vec2 uv=gl_FragCoord.xy/u_resolution;
       float aspect=u_resolution.x/u_resolution.y;
-      vec2 fit=vec2(1.);
-      if(aspect>800./420.)fit.x=(800./420.)/aspect;
-      else fit.y=aspect/(800./420.);
-      vec2 cuv=(uv-.5)/fit+.5;
+      vec2 fit=vec2(1.0);
+      if(aspect>800.0/420.0) fit.x=(800.0/420.0)/aspect;
+      else fit.y=aspect/(800.0/420.0);
+      vec2 cloudUV=(uv-0.5)/fit+0.5;
       float t=u_time;
 
-      vec3 sky=mix(vec3(.67,.79,.88),vec3(.075,.17,.31),smoothstep(0.,1.,uv.y));
-      float haze=exp(-pow((uv.y-.24)*3.2,2.))*0.18;
-      sky+=vec3(.12,.15,.17)*haze;
-      vec2 p=(cuv-.5)*vec2(1.90,1.0);
-      float skyNoise=fbm(p*3.+vec2(t*.004,0.));
-      sky+=(skyNoise-.5)*vec3(.018,.025,.032);
+      vec3 sky=mix(vec3(0.72,0.82,0.88),vec3(0.30,0.48,0.62),smoothstep(0.0,1.0,uv.y));
+      float atmosphericGlow=exp(-pow((uv.y-0.30)*3.0,2.0));
+      sky+=vec3(0.12,0.10,0.07)*atmosphericGlow*0.22;
 
-      // Ray-march through a shallow 3D volume. The SVG is only the outer envelope;
-      // density, depth, erosion and lighting are generated inside that volume.
-      vec2 drift=vec2(-.012*sin(t*.07),.008*sin(t*.05));
-      vec2 q=cuv+drift;
-      vec2 lightDir=normalize(vec2(-.65,.76)+u_pointer*vec2(.18,.12));
-      vec3 accum=vec3(0.);
-      float trans=1.;
+      vec2 centered=(cloudUV-0.5)*vec2(1.9,1.0);
+      vec3 vaporColor=vec3(0.0);
+      float transmittance=1.0;
 
-      for(int i=0;i<8;i++){
-        float z=-.455+float(i)*.13;
-        float depthShape=sqrt(max(0.,1.-(z/.55)*(z/.55)));
-        vec2 bend=vec2(z*.055*sin(t*.11+z*3.),z*.025*cos(t*.09+z*4.));
-        vec2 sampleUV=q+bend;
-        float bound=outline(sampleUV);
+      // Integrate a compact volume. The SVG only bounds where vapor can exist;
+      // the cloud body itself is generated from moving density, not painted into the mask.
+      for(int i=0;i<10;i++){
+        float z=-0.45+float(i)*0.10;
+        float depth=sqrt(max(0.0,1.0-(z/0.53)*(z/0.53)));
+        vec2 flow=curlFlow(centered*1.7+vec2(z*0.55),t+z*1.4);
+        vec2 drift=flow*0.075+vec2(t*0.004,-t*0.006);
+        vec2 warped=cloudUV+drift+vec2(z*0.018*sin(t*0.08+z*3.0),z*0.012*cos(t*0.07+z*2.0));
 
-        // Different depth slices drift through the curl field at different speeds.
-        // This animates the vapor inside the fixed cloud silhouette.
-        vec2 flow=curlFlow(p*2.0+vec2(z*.7),t+z*1.8);
-        vec2 vapor=p+flow*.105+vec2(t*.006,-t*.009);
-        vec2 vaporBend=bend*1.5+flow*.018;
-        float broad=fbm((vapor+vaporBend)*vec2(3.2,4.8)+vec2(z*2.8,-t*.008));
-        float mid=fbm((vapor+bend)*vec2(8.5,11.)+vec2(-t*.018,z*5.));
-        float detail=fbm((vapor+bend)*vec2(18.,23.)+vec2(t*.012,z*8.));
-        float erosion=(broad-.48)*.010+(mid-.5)*.003;
-        float edge=smoothstep(.015,.76,bound+erosion);
-        float body=smoothstep(.20,.62,broad*.62+mid*.30+detail*.08);
-        float density=edge*depthShape*mix(.66,.94,body);
-        density*=smoothstep(-.52,-.32,z)* (1.-smoothstep(.34,.52,z))*.24;
+        float envelope=shapeAt(warped);
+        float softBoundary=smoothstep(0.025,0.72,envelope);
+        vec2 field=centered*vec2(3.0,4.2)+flow*0.11+vec2(z*1.7,-t*0.012);
+        float large=fbm(field);
+        float wisps=fbm(field*2.15+vec2(7.0,-3.0));
+        float densityNoise=smoothstep(0.24,0.76,large*0.72+wisps*0.28);
+        float density=softBoundary*depth*(0.42+0.58*densityNoise);
 
-        // Directional self-lighting gives the cloud rounded, layered volume.
-        float lightNoise=mix(broad,mid,.35);
-        float silver=clamp(.52+lightDir.y*.24+(lightNoise-.5)*.45+z*.18,0.,1.);
-        float underside=1.-smoothstep(-.30,.18,p.y);
-        vec3 lit=mix(vec3(.49,.59,.69),vec3(.94,.97,.98),silver);
-        lit=mix(lit,vec3(1.,.99,.96),smoothstep(.58,.82,broad)*.55);
-        lit=mix(lit,vec3(.48,.58,.68),underside*.32);
-        float stepAlpha=1.-exp(-density);
-        accum+=trans*lit*stepAlpha;
-        trans*=1.-stepAlpha;
+        float topLight=smoothstep(-0.38,0.32,centered.y);
+        float internalShade=clamp(0.68+large*0.30+topLight*0.18+z*0.10,0.0,1.0);
+        vec3 lit=mix(vec3(0.52,0.63,0.72),vec3(1.0,0.99,0.96),internalShade);
+        lit=mix(lit,vec3(0.80,0.87,0.91),wisps*0.20);
+
+        float a=1.0-exp(-density*0.19);
+        vaporColor+=transmittance*lit*a;
+        transmittance*=1.0-a;
       }
 
-      float alpha=1.-trans;
-      vec3 result=accum+sky*trans;
-      gl_FragColor=vec4(pow(max(result,0.),vec3(.96)),1.);
+      // A broad, low-opacity scattering halo softens the transition into the sky.
+      float mask=shapeAt(cloudUV);
+      float halo=pow(clamp(mask,0.0,1.0),0.55)*0.10;
+      vec3 result=vaporColor+sky*transmittance;
+      result=mix(result,vec3(0.91,0.95,0.97),halo*(1.0-transmittance)*0.18);
+      gl_FragColor=vec4(pow(max(result,0.0),vec3(0.96)),1.0);
     }
-  `;;
+  `;
+
   function compile(type,source){
     const shader=gl.createShader(type);
     gl.shaderSource(shader,source);
@@ -153,11 +147,12 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     }
     return shader;
   }
+
   const program=gl.createProgram();
   gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
   gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));
   gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
 
   const buffer=gl.createBuffer();
@@ -167,37 +162,36 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
 
-  // Convert the supplied SVG outline into a WebGL mask texture.
-  const maskCanvas=document.createElement('canvas');
-  maskCanvas.width=1600; maskCanvas.height=840;
-  const maskCtx=maskCanvas.getContext('2d');
-  maskCtx.scale(2,2);
+  // Rebuild the silhouette texture from the established Cloud501 outline.
+  const shapeCanvas=document.createElement('canvas');
+  shapeCanvas.width=1200;
+  shapeCanvas.height=630;
+  const shapeCtx=shapeCanvas.getContext('2d');
+  shapeCtx.scale(1.5,1.5);
   const silhouette=new Path2D('M16 322 C42 320 65 308 82 292 C88 274 106 262 126 264 C138 242 166 235 188 248 C198 255 204 265 206 274 L212 272 C228 264 242 252 248 236 C238 218 244 195 262 184 C266 158 288 140 314 138 C334 124 362 126 378 142 L382 138 C378 112 392 88 416 78 C426 56 452 48 472 56 C478 30 506 20 530 30 C548 38 556 56 552 74 L556 74 C578 66 604 76 614 98 C620 114 614 132 602 144 L606 144 C630 152 642 176 638 200 C635 214 626 226 614 234 L594 234 C616 216 648 220 666 240 C688 242 708 258 716 278 C720 288 718 298 714 306 C728 324 752 334 774 344 L788 350 C690 347 610 344 520 344 C430 344 330 344 240 342 C150 340 80 338 16 340 Z');
-  maskCtx.fillStyle='#fff';
-  maskCtx.filter='blur(30px)';
-  maskCtx.fill(silhouette);
-  maskCtx.filter='none';
-  const maskTexture=gl.createTexture();
+  shapeCtx.fillStyle='#fff';
+  shapeCtx.filter='blur(7px)';
+  shapeCtx.fill(silhouette);
+  shapeCtx.filter='none';
+
+  const shapeTexture=gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D,maskTexture);
+  gl.bindTexture(gl.TEXTURE_2D,shapeTexture);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,maskCanvas);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,shapeCanvas);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.uniform1i(gl.getUniformLocation(program,'u_mask'),0);
+  gl.uniform1i(gl.getUniformLocation(program,'u_shape'),0);
 
   const resolution=gl.getUniformLocation(program,'u_resolution');
   const time=gl.getUniformLocation(program,'u_time');
-  const pointer=gl.getUniformLocation(program,'u_pointer');
-  const mouse={x:0,y:0,targetX:0,targetY:0};
-  let start=performance.now();
-  let frame=0;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let start=performance.now(),lastFrame=0,frame=0;
 
   function resize(){
-    const dpr=Math.min(window.devicePixelRatio||1,1.25);
+    const dpr=Math.min(window.devicePixelRatio||1,1.0);
     const w=Math.max(1,Math.floor(innerWidth*dpr));
     const h=Math.max(1,Math.floor(innerHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -205,29 +199,21 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     gl.uniform2f(resolution,w,h);
   }
   window.addEventListener('resize',resize,{passive:true});
-  window.addEventListener('pointermove',e=>{
-    mouse.targetX=(e.clientX/innerWidth-.5)*2;
-    mouse.targetY=(e.clientY/innerHeight-.5)*2;
-  },{passive:true});
   resize();
 
-  let lastFrame=0;
-  const frameInterval=1000/30;
   function render(now){
-    if((!reduced||frame===0) && (reduced||now-lastFrame>=frameInterval)){
+    if((!reduced||frame===0)&&now-lastFrame>=1000/30){
       lastFrame=now;
-      const elapsed=reduced?0:(now-start)*.001;
-      mouse.x+=(mouse.targetX-mouse.x)*.04;
-      mouse.y+=(mouse.targetY-mouse.y)*.04;
-      gl.uniform1f(time,elapsed);
-      gl.uniform2f(pointer,mouse.x,mouse.y);
+      gl.uniform1f(time,reduced?0:(now-start)*0.001);
       gl.drawArrays(gl.TRIANGLES,0,6);
     }
     frame++;
     requestAnimationFrame(render);
   }
   requestAnimationFrame(render);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)start=performance.now()-(reduced?0:performance.now()-start);});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden) start=performance.now();
+  });
 })();
 </script>
 </body>
