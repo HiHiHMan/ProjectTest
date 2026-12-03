@@ -1,11 +1,228 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#08090d">
-<title>Cloud501</title>
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#08090d;color:#f4f5f7;font-family:system-ui,sans-serif}h1{margin:0;font-size:clamp(2.5rem,8vw,5rem);font-weight:600;letter-spacing:.04em}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09111e">
+<title>Cloud501 — ProjectTest</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#09111e;color:#eef5ff;font-family:Inter,"Segoe UI",sans-serif}
+#cloud-scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,4vw,54px);pointer-events:none}
+.topline,.bottomline{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.back{pointer-events:auto;color:#d7e5f6;text-decoration:none;border:1px solid #d5e6ff35;border-radius:999px;padding:10px 15px;font-size:11px;letter-spacing:.1em;background:#0a172633;backdrop-filter:blur(12px);transition:.2s}
+.back:hover{background:#d5e6ff18;border-color:#d5e6ff88}
+.eyebrow{margin:0 0 12px;color:#b7d8f2;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase}
+h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em;line-height:.95}
+.subtitle{margin:13px 0 0;color:#b5c5d5;font-size:clamp(11px,1.2vw,14px);letter-spacing:.035em}
+.bottomline{color:#b3c4d5a6;font-size:9px;letter-spacing:.17em;text-transform:uppercase}
+.hint{text-align:right}
+@media(max-width:560px){.overlay{padding:22px 18px}.bottomline{font-size:8px}.subtitle{max-width:260px;line-height:1.6}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
 </head>
-<body><main><h1>Cloud501</h1></main></body>
+<body>
+<canvas id="cloud-scene" aria-label="A large, softly illuminated, naturally shaped cloud moving slowly across a blue sky"></canvas>
+<main class="overlay">
+  <div class="topline">
+    <div>
+      <p class="eyebrow">Procedural atmosphere · 001</p>
+      <h1>Cloud501</h1>
+      <p class="subtitle">One cloud, shaped by soft light and slow-moving vapor.</p>
+    </div>
+    <a class="back" href="../index.html">← EXPERIMENTS</a>
+  </div>
+  <div class="bottomline"><span>WEBGL / VOLUMETRIC CLOUD</span><span class="hint">Move pointer to shift the light<br>Slow, continuous motion</span></div>
+</main>
+<script>
+(()=>{
+  const canvas=document.getElementById('cloud-scene');
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'});
+  if(!gl){
+    document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:50% 20px auto;text-align:center;color:white">WebGL is not supported in this browser.</p>');
+    return;
+  }
+  const vertex=`
+    attribute vec2 a_position;
+    void main(){gl_Position=vec4(a_position,0.0,1.0);}
+  `;
+  const fragment=`
+    precision highp float;
+    uniform vec2 u_resolution;
+    uniform float u_time;
+    uniform vec2 u_pointer;
+
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),
+                 mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0)),f.x),f.y);
+    }
+    float fbm(vec2 p){
+      float value=0.0,amp=.5;
+      for(int i=0;i<5;i++){
+        value+=noise(p)*amp;
+        p=p*2.02+vec2(13.7,8.3);
+        amp*=.5;
+      }
+      return value;
+    }
+    float bell(float x,float center,float width,float height){
+      float q=(x-center)/width;
+      return height*exp(-q*q*1.35);
+    }
+
+    // An intentionally uneven crown: broad lobes, small shoulders and no repeated scallop rhythm.
+    float crown(float x){
+      float y=-.10;
+      y=max(y,bell(x,-.78,.20,.17));
+      y=max(y,bell(x,-.59,.20,.31));
+      y=max(y,bell(x,-.35,.23,.43));
+      y=max(y,bell(x,-.10,.19,.34));
+      y=max(y,bell(x,.14,.25,.49));
+      y=max(y,bell(x,.43,.22,.37));
+      y=max(y,bell(x,.66,.19,.29));
+      y=max(y,bell(x,.84,.15,.16));
+      return y;
+    }
+
+    float cloudMask(vec2 p,float t){
+      float drift=t*.010;
+      vec2 warpUV=p*vec2(2.1,3.2)+vec2(drift,-drift*.24);
+      float broad=fbm(warpUV);
+      float medium=fbm(p*vec2(5.5,8.0)+vec2(-drift*.8,t*.003));
+      float fine=fbm(p*vec2(12.0,16.0)+vec2(t*.002,-t*.003));
+      float edgeNoise=(broad-.5)*.095+(medium-.5)*.030+(fine-.5)*.010;
+      float top=crown(p.x)+edgeNoise;
+      float lower=-.43
+        +.030*sin(p.x*5.1+.6)
+        +.018*sin(p.x*9.2-1.4)
+        +.012*sin(p.x*15.0+2.1)
+        +(broad-.5)*.035;
+      float left=-.98+.035*sin(p.y*5.0);
+      float right=.98+.025*cos(p.y*4.2);
+      float vertical=min(p.y-lower,top-p.y);
+      float horizontal=min(p.x-left,right-p.x);
+      float edge=min(vertical,horizontal);
+      float softness=.018+fine*.009;
+      return smoothstep(-softness,softness,edge);
+    }
+
+    void main(){
+      vec2 uv=gl_FragCoord.xy/u_resolution;
+      float aspect=u_resolution.x/u_resolution.y;
+      vec2 p=(uv-.5)*vec2(aspect,1.0);
+      float t=u_time;
+
+      vec3 skyTop=vec3(.075,.19,.34);
+      vec3 skyBottom=vec3(.66,.78,.86);
+      float skyMix=smoothstep(0.0,1.0,uv.y);
+      vec3 color=mix(skyBottom,skyTop,skyMix);
+      float haze=exp(-pow((uv.y-.22)*3.0,2.0));
+      color+=vec3(.10,.13,.15)*haze*.28;
+
+      // Fine atmospheric variation in the open sky.
+      float skyNoise=fbm(p*vec2(2.0,3.0)+vec2(t*.003,0.0));
+      color+=vec3(.018,.025,.032)*(skyNoise-.5);
+
+      // Keep the silhouette broad and recognizable while the interior vapor evolves.
+      vec2 cloudP=p*vec2(1.0,1.0)+vec2(-.015*sin(t*.11),.012*sin(t*.08));
+      float mask=cloudMask(cloudP,t);
+      float large=fbm(cloudP*vec2(2.5,4.2)+vec2(t*.012,-t*.004));
+      float billows=fbm(cloudP*vec2(6.5,9.0)+vec2(-t*.009,t*.006));
+      float wisps=fbm(cloudP*vec2(15.0,20.0)+vec2(t*.006,-t*.008));
+      float volume=large*.52+billows*.34+wisps*.14;
+
+      vec2 lightDir=normalize(vec2(-.62,.78)+u_pointer*vec2(.22,.14));
+      float lightBand=clamp(.54+cloudP.y*.28+lightDir.y*.12,0.0,1.0);
+      float underside=1.0-smoothstep(-.42,-.04,cloudP.y);
+      vec3 shade=vec3(.31,.43,.56);
+      vec3 mid=vec3(.77,.85,.91);
+      vec3 bright=vec3(1.0,.99,.96);
+      vec3 cloudColor=mix(shade,mid,smoothstep(.25,.72,volume));
+      cloudColor=mix(cloudColor,bright,smoothstep(.52,.82,volume)*lightBand);
+      cloudColor=mix(cloudColor,vec3(.40,.53,.66),underside*.27);
+
+      // A narrow luminous rim gives the vapor depth without a blurry outer glow.
+      float rim=1.0-smoothstep(.0,.075,abs(cloudMask(cloudP+vec2(0.0,.012),t)-mask));
+      cloudColor+=vec3(.12,.16,.18)*rim*.16;
+      float alpha=mask*(.90+volume*.10);
+      color=mix(color,cloudColor,alpha);
+
+      // A restrained contact shadow separates the cloud's lower edge from the sky.
+      float shadowMask=cloudMask(cloudP+vec2(0.0,.055),t);
+      float shadow=shadowMask*(1.0-mask)*.10;
+      color=mix(color,vec3(.22,.34,.46),shadow);
+
+      gl_FragColor=vec4(pow(max(color,0.0),vec3(.96)),1.0);
+    }
+  `;
+  function compile(type,source){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+      const message=gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(message);
+    }
+    return shader;
+  }
+  const program=gl.createProgram();
+  gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
+  gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+
+  const buffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const position=gl.getAttribLocation(program,'a_position');
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+
+  const resolution=gl.getUniformLocation(program,'u_resolution');
+  const time=gl.getUniformLocation(program,'u_time');
+  const pointer=gl.getUniformLocation(program,'u_pointer');
+  const mouse={x:0,y:0,targetX:0,targetY:0};
+  let start=performance.now();
+  let frame=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    const dpr=Math.min(window.devicePixelRatio||1,1.75);
+    const w=Math.max(1,Math.floor(innerWidth*dpr));
+    const h=Math.max(1,Math.floor(innerHeight*dpr));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    gl.viewport(0,0,w,h);
+    gl.uniform2f(resolution,w,h);
+  }
+  window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('pointermove',e=>{
+    mouse.targetX=(e.clientX/innerWidth-.5)*2;
+    mouse.targetY=(e.clientY/innerHeight-.5)*2;
+  },{passive:true});
+  resize();
+
+  function render(now){
+    if(!reduced||frame===0){
+      const elapsed=reduced?0:(now-start)*.001;
+      mouse.x+=(mouse.targetX-mouse.x)*.025;
+      mouse.y+=(mouse.targetY-mouse.y)*.025;
+      gl.uniform1f(time,elapsed);
+      gl.uniform2f(pointer,mouse.x,mouse.y);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    frame++;
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)start=performance.now()-(reduced?0:performance.now()-start);});
+})();
+</script>
+</body>
 </html>
