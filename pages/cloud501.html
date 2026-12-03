@@ -3,168 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloud 501 — WebGL Cloud Study</title>
+<title>Cloud 501 — Volumetric Cloud</title>
 <style>
-  *{box-sizing:border-box}
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8db8dc}
-  body{font-family:system-ui,sans-serif}
-  canvas{display:block;width:100%;height:100%}
-  .caption{position:fixed;left:22px;bottom:18px;color:rgba(255,255,255,.62);font:11px/1.5 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;text-shadow:0 1px 12px #426783}
-  .error{position:fixed;inset:0;display:none;place-items:center;padding:24px;color:#fff;background:#172d42;font:14px system-ui;text-align:center}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc5e2}
+canvas{display:block;width:100%;height:100%}
+.error{position:fixed;inset:0;display:none;place-items:center;padding:24px;background:#18344c;color:white;font:14px system-ui;text-align:center}
 </style>
 </head>
 <body>
 <canvas id="cloud"></canvas>
-<div class="caption">Cloud 501 · WebGL atmospheric volume study</div>
 <div class="error" id="error">WebGL is not available in this browser.</div>
 <script>
 (() => {
-  const canvas = document.getElementById('cloud');
-  const error = document.getElementById('error');
-  const gl = canvas.getContext('webgl', {alpha:false, antialias:true, powerPreference:'high-performance'});
-  if (!gl) { error.style.display='grid'; return; }
+  const canvas=document.getElementById('cloud');
+  const error=document.getElementById('error');
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+  if(!gl){error.style.display='grid';return;}
 
-  const vertex = `
+  const vertex=`
     attribute vec2 position;
-    void main(){ gl_Position=vec4(position,0.0,1.0); }
+    void main(){gl_Position=vec4(position,0.0,1.0);}
   `;
-  const fragment = `
+  const fragment=`
     precision highp float;
     uniform vec2 resolution;
-    uniform float time;
+    uniform float clock;
 
-    float sdEllipse(vec2 p, vec2 r){
+    float sdEllipsoid(vec3 p,vec3 r){
       float k0=length(p/r);
       float k1=length(p/(r*r));
       return k0*(k0-1.0)/max(k1,0.0001);
     }
-    float smin(float a,float b,float k){
+    float smoothUnion(float a,float b,float k){
       float h=max(k-abs(a-b),0.0)/k;
       return min(a,b)-h*h*k*0.25;
     }
-    float cloudShape(vec2 p){
-      // Rounded masses overlap into one continuous cloud body.
-      float d=sdEllipse(p-vec2(-0.57,0.025),vec2(0.245,0.205));
-      d=smin(d,sdEllipse(p-vec2(-0.34,0.105),vec2(0.245,0.275)),0.19);
-      d=smin(d,sdEllipse(p-vec2(-0.075,0.16),vec2(0.255,0.335)),0.20);
-      d=smin(d,sdEllipse(p-vec2(0.205,0.105),vec2(0.265,0.275)),0.20);
-      d=smin(d,sdEllipse(p-vec2(0.48,0.035),vec2(0.235,0.205)),0.18);
-      d=smin(d,sdEllipse(p-vec2(-0.24,-0.075),vec2(0.37,0.17)),0.16);
-      d=smin(d,sdEllipse(p-vec2(0.16,-0.075),vec2(0.39,0.17)),0.17);
-      d=smin(d,sdEllipse(p-vec2(0.53,-0.105),vec2(0.22,0.12)),0.12);
-      d=smin(d,sdEllipse(p-vec2(-0.59,-0.105),vec2(0.19,0.12)),0.12);
+    float cloudSDF(vec3 p){
+      float d=sdEllipsoid(p-vec3(-0.68,0.00,0.00),vec3(0.34,0.29,0.34));
+      d=smoothUnion(d,sdEllipsoid(p-vec3(-0.39,0.12,0.015),vec3(0.34,0.42,0.34)),0.18);
+      d=smoothUnion(d,sdEllipsoid(p-vec3(-0.06,0.19,-0.015),vec3(0.38,0.49,0.35)),0.19);
+      d=smoothUnion(d,sdEllipsoid(p-vec3(0.31,0.13,0.015),vec3(0.37,0.40,0.33)),0.19);
+      d=smoothUnion(d,sdEllipsoid(p-vec3(0.63,0.015,0.00),vec3(0.32,0.28,0.31)),0.16);
+      d=smoothUnion(d,sdEllipsoid(p-vec3(-0.25,-0.105,0.00),vec3(0.55,0.24,0.32)),0.16);
+      d=smoothUnion(d,sdEllipsoid(p-vec3(0.25,-0.105,0.00),vec3(0.57,0.23,0.31)),0.16);
       return d;
     }
-    float hash(vec2 p){
-      p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32);
-      return fract(p.x*p.y);
+    float hash3(vec3 p){
+      p=fract(p*0.3183099+vec3(0.1,0.2,0.3));
+      p*=17.0;
+      return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
     }
-    float noise(vec2 p){
-      vec2 i=floor(p),f=fract(p);
+    float noise3(vec3 p){
+      vec3 i=floor(p),f=fract(p);
       f=f*f*(3.0-2.0*f);
-      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
-                 mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+      float n000=hash3(i);
+      float n100=hash3(i+vec3(1,0,0));
+      float n010=hash3(i+vec3(0,1,0));
+      float n110=hash3(i+vec3(1,1,0));
+      float n001=hash3(i+vec3(0,0,1));
+      float n101=hash3(i+vec3(1,0,1));
+      float n011=hash3(i+vec3(0,1,1));
+      float n111=hash3(i+vec3(1,1,1));
+      float x00=mix(n000,n100,f.x),x10=mix(n010,n110,f.x);
+      float x01=mix(n001,n101,f.x),x11=mix(n011,n111,f.x);
+      return mix(mix(x00,x10,f.y),mix(x01,x11,f.y),f.z);
     }
-    float fbm(vec2 p){
-      float v=0.0,a=0.5;
-      for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(7.1,3.7);a*=0.5;}
-      return v;
+    float cloudNoise(vec3 p){
+      float n=noise3(p*5.0+vec3(clock*0.018,0.0,0.0))*0.58;
+      n+=noise3(p*10.5-vec3(0.0,clock*0.012,0.0))*0.29;
+      n+=noise3(p*21.0)*0.13;
+      return n;
+    }
+    vec3 normalAt(vec3 p){
+      float e=0.006;
+      return normalize(vec3(
+        cloudSDF(p+vec3(e,0,0))-cloudSDF(p-vec3(e,0,0)),
+        cloudSDF(p+vec3(0,e,0))-cloudSDF(p-vec3(0,e,0)),
+        cloudSDF(p+vec3(0,0,e))-cloudSDF(p-vec3(0,0,e))
+      ));
     }
     void main(){
       vec2 uv=gl_FragCoord.xy/resolution;
-      vec2 p=(uv-0.5)*vec2(resolution.x/resolution.y,1.0);
-      vec3 skyTop=vec3(0.34,0.57,0.76);
-      vec3 skyLow=vec3(0.70,0.82,0.90);
-      float skyMix=smoothstep(0.02,0.98,uv.y);
-      vec3 col=mix(skyLow,skyTop,skyMix);
-      col+=0.025*exp(-pow((uv.y-0.18)*5.0,2.0));
+      float aspect=resolution.x/resolution.y;
+      vec2 screen=(uv-0.5)*vec2(aspect,1.0);
+      vec3 sky=mix(vec3(0.73,0.85,0.92),vec3(0.35,0.59,0.79),smoothstep(0.02,0.98,uv.y));
+      sky+=vec3(0.035,0.035,0.025)*exp(-pow((uv.y-0.22)*5.0,2.0));
 
-      // Keep the cloud at a stable scale on both wide and tall screens.
-      vec2 cp=vec2(p.x*1.05,p.y*1.28+0.10);
-      cp.x-=0.015*sin(time*0.18);
-      float base=cloudShape(cp);
+      // Orthographic view through a shallow 3D cloud volume.
+      vec3 rayOrigin=vec3(screen.x*1.22,screen.y*1.05+0.015,-0.82);
+      vec3 rayDir=vec3(0.0,0.0,1.0);
+      vec3 accumulated=vec3(0.0);
+      float transmittance=1.0;
+      vec3 lightDir=normalize(vec3(-0.48,0.78,-0.40));
 
-      // Low-amplitude interior variation: no noisy or serrated silhouette.
-      float broad=fbm(cp*5.0+vec2(time*0.025,0.0));
-      float fine=fbm(cp*12.0-vec2(time*0.018,time*0.012));
-      float interior=base-(broad-0.48)*0.020-(fine-0.5)*0.006;
-      float alpha=1.0-smoothstep(-0.012,0.018,interior);
-      float body=1.0-smoothstep(-0.055,0.095,base);
-
-      vec2 e=vec2(0.0035,0.0);
-      float dx=cloudShape(cp+e.xy)-cloudShape(cp-e.xy);
-      float dy=cloudShape(cp+e.yx)-cloudShape(cp-e.yx);
-      vec3 normal=normalize(vec3(-dx,-dy,0.007));
-      vec3 lightDir=normalize(vec3(-0.48,0.78,0.42));
-      float diffuse=max(dot(normal,lightDir),0.0);
-      float upper= smoothstep(-0.05,0.30,cp.y);
-      float lower= smoothstep(0.05,-0.42,cp.y);
-      float shade=0.60+0.34*diffuse+0.10*upper-0.16*lower;
-
-      vec3 shadow=vec3(0.48,0.61,0.70);
-      vec3 mid=vec3(0.83,0.89,0.92);
-      vec3 sun=vec3(1.00,0.985,0.94);
-      float light=clamp(shade+0.08*(broad-0.5),0.0,1.0);
-      vec3 cloudColor=mix(shadow,mid,smoothstep(0.22,0.72,light));
-      cloudColor=mix(cloudColor,sun,smoothstep(0.66,0.98,light)*0.92);
-
-      // Soft atmospheric base and a restrained highlight on the lit crown.
-      float baseFade=smoothstep(-0.38,-0.12,cp.y);
-      float rim=exp(-abs(base)*75.0)*smoothstep(-0.02,0.24,cp.y);
-      cloudColor+=vec3(0.10,0.12,0.12)*rim*0.24;
-      cloudColor=mix(col,cloudColor,baseFade);
-      float softAlpha=alpha*smoothstep(-0.42,-0.16,cp.y);
-      col=mix(col,cloudColor,softAlpha*body);
-
-      // A faint luminous haze around the cloud, without a hard outline.
-      float haze=exp(-max(base,0.0)*12.0)*0.075;
-      col=mix(col,vec3(0.91,0.95,0.97),haze*(1.0-alpha)*smoothstep(-0.2,0.35,cp.y));
-      gl_FragColor=vec4(col,1.0);
+      for(int i=0;i<34;i++){
+        float z=-0.78+float(i)*0.047;
+        vec3 p=rayOrigin+rayDir*(z+0.82);
+        float d=cloudSDF(p);
+        float n=cloudNoise(p);
+        // Noise affects the soft interior, not the main silhouette.
+        float density=1.0-smoothstep(-0.075,0.105,d+(n-0.5)*0.038);
+        density*=smoothstep(-0.39,-0.19,p.y)*0.92+0.08;
+        if(density>0.012){
+          vec3 normal=normalAt(p);
+          float diffuse=max(dot(normal,lightDir),0.0);
+          float upper=smoothstep(-0.18,0.38,p.y);
+          float underside=smoothstep(0.02,-0.36,p.y);
+          float light=0.46+0.42*diffuse+0.12*upper-0.15*underside;
+          float detail=(n-0.5)*0.12;
+          vec3 shadowColor=vec3(0.48,0.60,0.69);
+          vec3 bodyColor=vec3(0.82,0.88,0.91);
+          vec3 sunColor=vec3(1.00,0.985,0.95);
+          vec3 cloudColor=mix(shadowColor,bodyColor,smoothstep(0.18,0.68,light+detail));
+          cloudColor=mix(cloudColor,sunColor,smoothstep(0.66,0.98,light)*0.9);
+          float stepAlpha=1.0-exp(-density*0.16);
+          accumulated+=transmittance*cloudColor*stepAlpha;
+          transmittance*=1.0-stepAlpha;
+        }
+      }
+      vec3 result=accumulated+sky*transmittance;
+      // A very restrained atmospheric veil softens the cloud into the sky.
+      float veil=exp(-max(cloudSDF(rayOrigin+vec3(0.0,0.0,0.8)),0.0)*8.0)*0.025;
+      result=mix(result,vec3(0.91,0.95,0.97),veil);
+      gl_FragColor=vec4(result,1.0);
     }
   `;
 
-  function compile(type, source){
-    const shader=gl.createShader(type);
-    gl.shaderSource(shader,source); gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
-    return shader;
+  function shader(type,source){
+    const s=gl.createShader(type);
+    gl.shaderSource(s,source);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    return s;
   }
   try{
     const program=gl.createProgram();
-    gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
-    gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));
+    gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+    gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
     gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-    const loc=gl.getAttribLocation(program,'position');
-    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    const resLoc=gl.getUniformLocation(program,'resolution');
-    const timeLoc=gl.getUniformLocation(program,'time');
-    let width=0,height=0,last=0,elapsed=0;
+    const position=gl.getAttribLocation(program,'position');
+    gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+    const resolutionLoc=gl.getUniformLocation(program,'resolution');
+    const clockLoc=gl.getUniformLocation(program,'clock');
+    let w=0,h=0,last=0,clock=0;
     function resize(){
-      const dpr=Math.min(window.devicePixelRatio||1,1.5);
-      width=Math.max(1,Math.floor(canvas.clientWidth*dpr));
-      height=Math.max(1,Math.floor(canvas.clientHeight*dpr));
-      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height);}
+      const dpr=Math.min(window.devicePixelRatio||1,1.15);
+      const nw=Math.max(1,Math.floor(canvas.clientWidth*dpr));
+      const nh=Math.max(1,Math.floor(canvas.clientHeight*dpr));
+      if(nw!==w||nh!==h){w=nw;h=nh;canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
     }
-    function frame(now){
-      requestAnimationFrame(frame);
+    function draw(now){
+      requestAnimationFrame(draw);
       if(now-last<1000/30)return;
-      const dt=Math.min((now-last)/1000,0.05); last=now; elapsed+=dt;
+      const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;
       resize();
-      gl.uniform2f(resLoc,width,height);
-      gl.uniform1f(timeLoc,elapsed);
+      gl.uniform2f(resolutionLoc,w,h);
+      gl.uniform1f(clockLoc,clock);
       gl.drawArrays(gl.TRIANGLES,0,6);
     }
     window.addEventListener('resize',resize,{passive:true});
-    resize(); requestAnimationFrame(frame);
+    resize();requestAnimationFrame(draw);
   }catch(e){
-    console.error('Cloud shader error:',e);
-    error.textContent='Cloud shader error: '+e.message;
-    error.style.display='grid';
+    console.error(e);error.textContent='Cloud shader error: '+e.message;error.style.display='grid';
   }
 })();
 </script>
