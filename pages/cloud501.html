@@ -102,19 +102,19 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
         float broad=fbm((p+bend*1.5)*vec2(3.2,4.8)+vec2(z*2.8+t*.012,-t*.008));
         float mid=fbm((p+bend)*vec2(8.5,11.)+vec2(-t*.018,z*5.));
         float detail=fbm((p+bend)*vec2(18.,23.)+vec2(t*.012,z*8.));
-        float erosion=(broad-.48)*.18+(mid-.5)*.10+(detail-.5)*.035;
-        float edge=smoothstep(.02,.20,bound+erosion);
+        float erosion=(broad-.48)*.09+(mid-.5)*.045+(detail-.5)*.012;
+        float edge=smoothstep(.025,.58,bound+erosion);
         float body=smoothstep(.20,.62,broad*.62+mid*.30+detail*.08);
-        float density=edge*depthShape*mix(.52,1.,body);
-        density*=smoothstep(-.49,-.30,z)* (1.-smoothstep(.35,.50,z))*.105;
+        float density=edge*depthShape*mix(.66,.94,body);
+        density*=smoothstep(-.49,-.30,z)* (1.-smoothstep(.35,.50,z))*.13;
 
         // Directional self-lighting gives the cloud rounded, layered volume.
         float lightNoise=mix(broad,mid,.35);
         float silver=clamp(.52+lightDir.y*.24+(lightNoise-.5)*.45+z*.18,0.,1.);
         float underside=1.-smoothstep(-.30,.18,p.y);
-        vec3 lit=mix(vec3(.38,.50,.64),vec3(.91,.95,.97),silver);
+        vec3 lit=mix(vec3(.49,.59,.69),vec3(.94,.97,.98),silver);
         lit=mix(lit,vec3(1.,.99,.96),smoothstep(.58,.82,broad)*.55);
-        lit=mix(lit,vec3(.34,.45,.58),underside*.48);
+        lit=mix(lit,vec3(.48,.58,.68),underside*.32);
         float stepAlpha=1.-exp(-density);
         accum+=trans*lit*stepAlpha;
         trans*=1.-stepAlpha;
@@ -161,7 +161,9 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
   const maskCtx=maskCanvas.getContext('2d');
   const silhouette=new Path2D('M16 322 C42 320 65 308 82 292 C88 274 106 262 126 264 C138 242 166 235 188 248 C198 255 204 265 206 274 L212 272 C228 264 242 252 248 236 C238 218 244 195 262 184 C266 158 288 140 314 138 C334 124 362 126 378 142 L382 138 C378 112 392 88 416 78 C426 56 452 48 472 56 C478 30 506 20 530 30 C548 38 556 56 552 74 L556 74 C578 66 604 76 614 98 C620 114 614 132 602 144 L606 144 C630 152 642 176 638 200 C635 214 626 226 614 234 L594 234 C616 216 648 220 666 240 C688 242 708 258 716 278 C720 288 718 298 714 306 C728 324 752 334 774 344 L788 350 C690 347 610 344 520 344 C430 344 330 344 240 342 C150 340 80 338 16 340 Z');
   maskCtx.fillStyle='#fff';
+  maskCtx.filter='blur(8px)';
   maskCtx.fill(silhouette);
+  maskCtx.filter='none';
   const maskTexture=gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D,maskTexture);
