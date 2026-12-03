@@ -1,45 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08090d">
-  <title>Hero — Sprite Atlas</title>
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:#08090d;color:#f4f4f5;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .page{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:42px 0 64px}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:54px}
-    a{color:#b8c5d8;text-decoration:none}
-    a:hover{color:#fff}
-    .back{font-size:14px}
-    .eyebrow{margin:0 0 12px;color:#91a0b8;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
-    h1{margin:0;font-size:clamp(38px,7vw,68px);letter-spacing:-.055em;line-height:1}
-    .intro{max-width:620px;margin:18px 0 30px;color:#9ba4b5;font-size:15px;line-height:1.7}
-    .atlas-panel{overflow:hidden;border:1px solid #ffffff18;border-radius:18px;background:#11141d;box-shadow:0 24px 80px #0008}
-    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid #ffffff12;color:#aeb8ca;font-size:12px}
-    .status{display:inline-flex;align-items:center;gap:8px}
-    .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#8bd5a7;box-shadow:0 0 12px #8bd5a766}
-    .atlas-stage{display:grid;place-items:center;min-height:360px;padding:clamp(16px,4vw,42px);background-color:#0b0e16;background-image:linear-gradient(45deg,#ffffff08 25%,transparent 25%),linear-gradient(-45deg,#ffffff08 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff08 75%),linear-gradient(-45deg,transparent 75%,#ffffff08 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
-    .atlas-stage img{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;image-rendering:pixelated}
-    .panel-foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #ffffff12;color:#7f8a9e;font-size:12px}
-    .open-original{color:#d7e1f1}
-    @media(max-width:600px){.page{width:min(100% - 24px,1120px);padding-top:24px}.topbar{margin-bottom:42px}.atlas-stage{min-height:220px}.panel-head,.panel-foot{padding:13px 14px}}
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090d">
+<title>Hero Atlas Slicer — ProjectTest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b10;color:#eef1f7;font-family:Inter,system-ui,sans-serif}.page{width:min(1440px,calc(100% - 32px));margin:auto;padding:28px 0 60px}a{color:#b9c9e2;text-decoration:none}a:hover{color:white}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}.eyebrow{color:#8e9bb0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.055em;line-height:1;margin:0}.intro{color:#9da8ba;max-width:760px;line-height:1.7;margin:16px 0 26px}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}.panel{background:#11151e;border:1px solid #ffffff16;border-radius:14px;overflow:hidden}.controls{padding:18px;display:flex;flex-direction:column;gap:16px}.group{display:grid;gap:7px}label{font-size:12px;color:#aeb9ca}input[type=range]{width:100%;accent-color:#a5d8b5}input[type=number],select{width:100%;background:#0b0e15;border:1px solid #ffffff20;color:#edf1f7;border-radius:8px;padding:9px}button,.filebtn{border:1px solid #ffffff20;background:#202938;color:#f4f6fa;padding:10px 12px;border-radius:9px;cursor:pointer;font-weight:650;font-size:12px}button:hover,.filebtn:hover{background:#2a394d}.primary{background:#b4e2c1;color:#101810;border:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:11px;line-height:1.6;color:#7f8b9e}.stagehead{padding:13px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff12;color:#9eacc0;font-size:12px}.stage{padding:18px;min-height:420px;display:grid;place-items:center;background-color:#0b0e15;background-image:linear-gradient(45deg,#ffffff08 25%,transparent 25%),linear-gradient(-45deg,#ffffff08 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff08 75%),linear-gradient(-45deg,transparent 75%,#ffffff08 75%);background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0;overflow:auto}.canvaswrap{position:relative;max-width:100%;line-height:0}.canvaswrap canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}.stats{display:flex;gap:16px;flex-wrap:wrap;color:#9ba8ba;font-size:12px;padding:12px 16px;border-top:1px solid #ffffff12}.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;padding:14px}.frame{background:#0b0f16;border:1px solid #ffffff18;border-radius:10px;padding:8px;min-width:0}.thumb{height:90px;display:grid;place-items:center;background-color:#161c27;background-image:linear-gradient(45deg,#ffffff0a 25%,transparent 25%),linear-gradient(-45deg,#ffffff0a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff0a 75%),linear-gradient(-45deg,transparent 75%,#ffffff0a 75%);background-size:12px 12px;overflow:hidden}.thumb canvas{max-width:100%;max-height:100%;image-rendering:pixelated}.frame small{display:block;color:#98a5b8;font-size:10px;margin:7px 0}.frame button{width:100%;padding:7px}.empty{padding:26px;color:#8491a4;font-size:13px;text-align:center}.hidden{display:none!important}@media(max-width:850px){.layout{grid-template-columns:1fr}.stage{min-height:280px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.controls .actions,.controls .hint{grid-column:1/-1}}@media(max-width:520px){.controls{grid-template-columns:1fr}.page{width:calc(100% - 20px);padding-top:18px}}
+</style>
 </head>
-<body>
-  <main class="page">
-    <nav class="topbar"><a class="back" href="../index.html">← Back to ProjectTest</a><span class="eyebrow" style="margin:0">ProjectTest / Assets</span></nav>
-    <header>
-      <p class="eyebrow">Pixel art · Character resource</p>
-      <h1>Hero Sprite Atlas</h1>
-      <p class="intro">A sprite atlas containing the Hero character frames in one image. This page displays the original sheet at its natural proportions for inspection.</p>
-    </header>
-    <section class="atlas-panel" aria-label="Hero sprite atlas">
-      <div class="panel-head"><span>AtlasHero.png</span><span class="status">Asset loaded from repository</span></div>
-      <div class="atlas-stage"><img src="../images/AtlasHero.png" alt="Hero sprite atlas showing multiple pixel-art animation frames" decoding="async"></div>
-      <div class="panel-foot"><span>Sprite sheet preview</span><a class="open-original" href="../images/AtlasHero.png" target="_blank" rel="noopener">Open original image ↗</a></div>
-    </section>
-  </main>
-</body>
-</html>
+<body><main class="page">
+<nav class="top"><a href="../index.html">← ProjectTest</a><span class="eyebrow">Sprite tools / Hero</span></nav>
+<header><p class="eyebrow">Atlas inspection tool</p><h1>Hero Atlas Slicer</h1><p class="intro">เครื่องมือทดลองตรวจจับและตัดเฟรมจาก AtlasHero.png ในเบราว์เซอร์ สามารถปรับเกณฑ์ตรวจจับ ดาวน์โหลดเฟรม PNG และส่งออกพิกัด JSON ได้ การตรวจจับอัตโนมัติอาศัยความโปร่งใส จึงอาจต้องปรับค่าและตรวจผลก่อนนำไปใช้จริง</p></header>
+<div class="layout">
+<aside class="panel controls">
+<div class="group"><label>แหล่งภาพ</label><div class="actions"><label class="filebtn" for="file">เลือกไฟล์ PNG</label><input id="file" type="file" accept="image/png,image/webp" class="hidden"><button id="reload">โหลด Atlas ต้นฉบับ</button></div></div>
+<div class="group"><label for="threshold">Alpha threshold: <b id="thresholdVal">8</b></label><input id="threshold" type="range" min="0" max="250" value="8"></div>
+<div class="group"><label for="minArea">พื้นที่ขั้นต่ำ (พิกเซล): <b id="minAreaVal">12</b></label><input id="minArea" type="range" min="1" max="1500" value="12"></div>
+<div class="group"><label for="scale">ความละเอียดตรวจจับ</label><select id="scale"><option value="1">เต็มความละเอียด</option><option value="2" selected>ลดครึ่งหนึ่ง (เร็วขึ้น)</option><option value="3">ลดเหลือ 1/3</option><option value="4">ลดเหลือ 1/4 (เร็วที่สุด)</option></select></div>
+<div class="group"><label for="padding">ขอบเผื่อรอบเฟรม (px)</label><input id="padding" type="number" min="0" max="100" value="2"></div>
+<div class="actions"><button class="primary" id="detect">ตรวจจับเฟรม</button><button id="clear">ล้างกรอบ</button></div>
+<div class="actions"><button id="downloadAll" disabled>ดาวน์โหลดทุกเฟรม</button><button id="exportJson" disabled>ส่งออก JSON</button></div>
+<p class="hint">หมายเหตุ: ถ้าพื้นหลังไม่โปร่งใส ระบบอาจมองพื้นที่พื้นหลังเป็นวัตถุชิ้นเดียว หากกรอบรวมหลายตัวหรือแยกตัวละครเป็นชิ้นเล็ก ให้ปรับ Alpha threshold / ความละเอียด หรือใช้โปรแกรมแก้ภาพเพื่อลบพื้นหลังก่อน</p>
+</aside>
+<section class="panel">
+<div class="stagehead"><span id="fileName">images/AtlasHero.png</span><span id="status">กำลังโหลดภาพ…</span></div>
+<div class="stage"><div class="canvaswrap"><canvas id="atlas"></canvas></div></div>
+<div class="stats"><span id="dimensions">—</span><span id="frameCount">ยังไม่ตรวจจับ</span><span id="selected">—</span></div>
+<div class="frames" id="frames"><div class="empty">กด “ตรวจจับเฟรม” เพื่อเริ่มแยกภาพ</div></div>
+</section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id), canvas=$('atlas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+let source=new Image(),frameList=[],selectedIndex=-1,sourceName='AtlasHero.png';
+function loadImage(src,name){source=new Image();source.onload=()=>{canvas.width=source.naturalWidth;canvas.height=source.naturalHeight;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0);sourceName=name;$('fileName').textContent=name;$('dimensions').textContent=canvas.width+' × '+canvas.height+' px';$('status').textContent='ภาพพร้อมใช้งาน';frameList=[];renderFrames();drawOverlay()};source.onerror=()=>$('status').textContent='โหลดภาพไม่สำเร็จ';source.src=src}
+function drawOverlay(){if(!source.complete)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0);frameList.forEach((f,i)=>{ctx.lineWidth=Math.max(1,canvas.width/900);ctx.strokeStyle=i===selectedIndex?'#ffcf70':'#53e0a0';ctx.strokeRect(f.x+.5,f.y+.5,f.w-1,f.h-1);ctx.fillStyle=i===selectedIndex?'#ffcf70':'#53e0a0';ctx.font='bold '+Math.max(10,canvas.width/100)+'px sans-serif';ctx.fillText(String(i+1),f.x+3,f.y+Math.max(12,canvas.width/90))})}
+function detect(){if(!source.complete||!source.naturalWidth)return;const w=source.naturalWidth,h=source.naturalHeight,s=+$('scale').value,tw=Math.ceil(w/s),th=Math.ceil(h/s),tmp=document.createElement('canvas');tmp.width=tw;tmp.height=th;const t=tmp.getContext('2d',{willReadFrequently:true});t.drawImage(source,0,0,tw,th);const data=t.getImageData(0,0,tw,th).data,seen=new Uint8Array(tw*th),threshold=+$('threshold').value,minArea=+$('minArea').value,boxes=[];const stack=[];for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const start=y*tw+x;if(seen[start])continue;const a=data[start*4+3];if(a<=threshold){seen[start]=1;continue}seen[start]=1;stack.length=0;stack.push(start);let minX=x,maxX=x,minY=y,maxY=y,count=0;while(stack.length){const p=stack.pop(),px=p%tw,py=(p/tw)|0;count++;if(px<minX)minX=px;if(px>maxX)maxX=px;if(py<minY)minY=py;if(py>maxY)maxY=py;for(let yy=Math.max(0,py-1);yy<=Math.min(th-1,py+1);yy++)for(let xx=Math.max(0,px-1);xx<=Math.min(tw-1,px+1);xx++){const q=yy*tw+xx;if(seen[q])continue;seen[q]=1;if(data[q*4+3]>threshold)stack.push(q)}}if(count>=minArea)boxes.push({x:minX*s,y:minY*s,w:(maxX-minX+1)*s,h:(maxY-minY+1)*s,area:count*s*s})}
+const pad=Math.max(0,Math.min(100,+$('padding').value||0));frameList=boxes.map(b=>({x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),w:Math.min(w, b.x+b.w+pad)-Math.max(0,b.x-pad),h:Math.min(h,b.y+b.h+pad)-Math.max(0,b.y-pad),area:b.area})).sort((a,b)=>a.y-b.y||a.x-b.x);selectedIndex=-1;$('frameCount').textContent=frameList.length+' เฟรมที่ตรวจพบ';$('status').textContent='ตรวจจับเสร็จ';$('downloadAll').disabled=!frameList.length;$('exportJson').disabled=!frameList.length;renderFrames();drawOverlay()}
+function cropFrame(f){const c=document.createElement('canvas');c.width=f.w;c.height=f.h;c.getContext('2d').drawImage(source,f.x,f.y,f.w,f.h,0,0,f.w,f.h);return c}
+function renderFrames(){const root=$('frames');root.innerHTML='';if(!frameList.length){root.innerHTML='<div class="empty">ยังไม่มีเฟรมที่ตรวจจับได้</div>';return}frameList.forEach((f,i)=>{const card=document.createElement('div');card.className='frame';const thumb=document.createElement('div');thumb.className='thumb';const c=cropFrame(f);c.style.maxWidth='100%';c.style.maxHeight='100%';thumb.append(c);const meta=document.createElement('small');meta.textContent='#'+(i+1)+' · '+f.w+'×'+f.h+' · ('+f.x+','+f.y+')';const btn=document.createElement('button');btn.textContent='เลือก / ดาวน์โหลด';btn.onclick=()=>{selectedIndex=i;$('selected').textContent='เลือกเฟรม #'+(i+1);drawOverlay();const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='hero-frame-'+String(i+1).padStart(3,'0')+'.png';a.click()};card.append(thumb,meta,btn);root.append(card)})}
+function downloadAll(){frameList.forEach((f,i)=>{const c=cropFrame(f),a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='hero-frame-'+String(i+1).padStart(3,'0')+'.png';a.click()})}
+$('detect').onclick=detect;$('clear').onclick=()=>{frameList=[];selectedIndex=-1;$('frameCount').textContent='ล้างกรอบแล้ว';$('downloadAll').disabled=true;$('exportJson').disabled=true;renderFrames();drawOverlay()};$('downloadAll').onclick=downloadAll;$('exportJson').onclick=()=>{const blob=new Blob([JSON.stringify({image:sourceName,width:canvas.width,height:canvas.height,frames:frameList.map((f,i)=>({name:'frame_'+String(i+1).padStart(3,'0'),...f}))},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AtlasHero-frames.json';a.click();URL.revokeObjectURL(a.href)};
+$('file').onchange=e=>{const file=e.target.files[0];if(file)loadImage(URL.createObjectURL(file),file.name)};$('reload').onclick=()=>loadImage('../images/AtlasHero.png','AtlasHero.png');$('threshold').oninput=e=>$('thresholdVal').textContent=e.target.value;$('minArea').oninput=e=>$('minAreaVal').textContent=e.target.value;loadImage('../images/AtlasHero.png','AtlasHero.png');
+</script></body></html>
