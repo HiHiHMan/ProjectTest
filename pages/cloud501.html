@@ -64,7 +64,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     }
     float fbm(vec2 p){
       float v=0.,a=.5;
-      for(int i=0;i<5;i++){v+=noise(p)*a;p=p*2.03+vec2(17.1,9.2);a*=.5;}
+      for(int i=0;i<3;i++){v+=noise(p)*a;p=p*2.03+vec2(17.1,9.2);a*=.5;}
       return v;
     }
     float outline(vec2 p){return texture2D(u_mask,p).r;}
@@ -93,8 +93,8 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
       vec3 accum=vec3(0.);
       float trans=1.;
 
-      for(int i=0;i<30;i++){
-        float z=-.48+float(i)*.032;
+      for(int i=0;i<14;i++){
+        float z=-.46+float(i)*.071;
         float depthShape=sqrt(max(0.,1.-(z/.53)*(z/.53)));
         vec2 bend=vec2(z*.055*sin(t*.11+z*3.),z*.025*cos(t*.09+z*4.));
         vec2 sampleUV=q+bend;
@@ -109,7 +109,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
         density*=smoothstep(-.49,-.30,z)* (1.-smoothstep(.35,.50,z))*.105;
 
         // Directional self-lighting gives the cloud rounded, layered volume.
-        float lightNoise=fbm((p+bend+lightDir.xy*.035)*vec2(5.5,7.)+vec2(z*4.,t*.01));
+        float lightNoise=mix(broad,mid,.35);
         float silver=clamp(.52+lightDir.y*.24+(lightNoise-.5)*.45+z*.18,0.,1.);
         float underside=1.-smoothstep(-.30,.18,p.y);
         vec3 lit=mix(vec3(.38,.50,.64),vec3(.91,.95,.97),silver);
@@ -182,7 +182,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function resize(){
-    const dpr=Math.min(window.devicePixelRatio||1,1.75);
+    const dpr=Math.min(window.devicePixelRatio||1,1.25);
     const w=Math.max(1,Math.floor(innerWidth*dpr));
     const h=Math.max(1,Math.floor(innerHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -196,11 +196,14 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
   },{passive:true});
   resize();
 
+  let lastFrame=0;
+  const frameInterval=1000/30;
   function render(now){
-    if(!reduced||frame===0){
+    if((!reduced||frame===0) && (reduced||now-lastFrame>=frameInterval)){
+      lastFrame=now;
       const elapsed=reduced?0:(now-start)*.001;
-      mouse.x+=(mouse.targetX-mouse.x)*.025;
-      mouse.y+=(mouse.targetY-mouse.y)*.025;
+      mouse.x+=(mouse.targetX-mouse.x)*.04;
+      mouse.y+=(mouse.targetY-mouse.y)*.04;
       gl.uniform1f(time,elapsed);
       gl.uniform2f(pointer,mouse.x,mouse.y);
       gl.drawArrays(gl.TRIANGLES,0,6);
