@@ -30,7 +30,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     <div>
       <p class="eyebrow">Procedural atmosphere · 001</p>
       <h1>Cloud501</h1>
-      <p class="subtitle">One cloud, shaped by soft light and slow-moving vapor.</p>
+      <p class="subtitle">A sculpted cloud silhouette, filled with light and moving vapor.</p>
     </div>
     <a class="back" href="../index.html">← EXPERIMENTS</a>
   </div>
@@ -53,6 +53,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     uniform vec2 u_resolution;
     uniform float u_time;
     uniform vec2 u_pointer;
+    uniform sampler2D u_mask;
 
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
     float noise(vec2 p){
@@ -70,39 +71,16 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
       }
       return value;
     }
-    float sdEllipse(vec2 p,vec2 r){
-      float k0=length(p/r);
-      float k1=length(p/(r*r));
-      return k0*(k0-1.0)/max(k1,0.0001);
-    }
-    float smin(float a,float b,float k){
-      float h=max(k-abs(a-b),0.0)/k;
-      return min(a,b)-h*h*k*.25;
-    }
-    float cloudDistance(vec2 p){
-      // Overlapping, unequal vapor masses form one continuous cumulus silhouette.
-      float d=sdEllipse(p-vec2(0.00,-.205),vec2(.82,.245));
-      d=smin(d,sdEllipse(p-vec2(-.57,-.105),vec2(.285,.245)),.17);
-      d=smin(d,sdEllipse(p-vec2(-.39,.015),vec2(.245,.285)),.19);
-      d=smin(d,sdEllipse(p-vec2(-.16,.055),vec2(.295,.325)),.20);
-      d=smin(d,sdEllipse(p-vec2(.145,.105),vec2(.315,.375)),.22);
-      d=smin(d,sdEllipse(p-vec2(.445,.015),vec2(.295,.295)),.19);
-      d=smin(d,sdEllipse(p-vec2(.685,-.105),vec2(.205,.205)),.15);
-      return d;
-    }
-    float cloudMask(vec2 p,float t){
-      float broad=fbm(p*vec2(2.6,4.0)+vec2(t*.008,-t*.003));
-      float medium=fbm(p*vec2(6.0,9.0)+vec2(-t*.006,t*.004));
-      float fine=fbm(p*vec2(13.0,18.0)+vec2(t*.004,-t*.005));
-      float edgeShift=(broad-.5)*.045+(medium-.5)*.018+(fine-.5)*.006;
-      float distance=cloudDistance(p)-edgeShift;
-      return 1.0-smoothstep(-.012,.018,distance);
-    }
+    float maskAt(vec2 uv){ return texture2D(u_mask,uv).r; }
 
     void main(){
       vec2 uv=gl_FragCoord.xy/u_resolution;
       float aspect=u_resolution.x/u_resolution.y;
-      vec2 p=(uv-.5)*vec2(1.8,1.0);
+      vec2 fit=vec2(1.0);
+      if(aspect>800.0/420.0) fit.x=(800.0/420.0)/aspect;
+      else fit.y=aspect/(800.0/420.0);
+      vec2 cloudUV=(uv-.5)/fit+.5;
+      vec2 p=(cloudUV-.5)*vec2(1.9,1.0);
       float t=u_time;
 
       vec3 skyTop=vec3(.075,.19,.34);
@@ -118,7 +96,8 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
 
       // Keep the silhouette broad and recognizable while the interior vapor evolves.
       vec2 cloudP=p+vec2(-.012*sin(t*.08),.008*sin(t*.06));
-      float mask=cloudMask(cloudP,t);
+      vec2 maskUV=cloudUV+vec2(-.0015*sin(t*.08),.001*sin(t*.06));
+      float mask=maskAt(maskUV);
       float large=fbm(cloudP*vec2(2.5,4.2)+vec2(t*.012,-t*.004));
       float billows=fbm(cloudP*vec2(6.5,9.0)+vec2(-t*.009,t*.006));
       float wisps=fbm(cloudP*vec2(15.0,20.0)+vec2(t*.006,-t*.008));
@@ -135,13 +114,13 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
       cloudColor=mix(cloudColor,vec3(.40,.53,.66),underside*.27);
 
       // A narrow luminous rim gives the vapor depth without a blurry outer glow.
-      float rim=1.0-smoothstep(.0,.045,abs(cloudDistance(cloudP)));
+      float rim=1.0-smoothstep(.0,.045,abs(maskAt(maskUV+vec2(.001,0.0))-mask));
       cloudColor+=vec3(.12,.16,.18)*rim*.16;
       float alpha=mask*(.90+volume*.10);
       color=mix(color,cloudColor,alpha);
 
       // A restrained contact shadow separates the cloud's lower edge from the sky.
-      float shadowMask=cloudMask(cloudP+vec2(0.0,.045),t);
+      float shadowMask=maskAt(maskUV+vec2(0.0,.012));
       float shadow=shadowMask*(1.0-mask)*.10;
       color=mix(color,vec3(.22,.34,.46),shadow);
 
@@ -172,6 +151,24 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
   const position=gl.getAttribLocation(program,'a_position');
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+
+  // Convert the supplied SVG outline into a WebGL mask texture.
+  const maskCanvas=document.createElement('canvas');
+  maskCanvas.width=800; maskCanvas.height=420;
+  const maskCtx=maskCanvas.getContext('2d');
+  const silhouette=new Path2D('M16 322 C42 320 65 308 82 292 C88 274 106 262 126 264 C138 242 166 235 188 248 C198 255 204 265 206 274 L212 272 C228 264 242 252 248 236 C238 218 244 195 262 184 C266 158 288 140 314 138 C334 124 362 126 378 142 L382 138 C378 112 392 88 416 78 C426 56 452 48 472 56 C478 30 506 20 530 30 C548 38 556 56 552 74 L556 74 C578 66 604 76 614 98 C620 114 614 132 602 144 L606 144 C630 152 642 176 638 200 C635 214 626 226 614 234 L594 234 C616 216 648 220 666 240 C688 242 708 258 716 278 C720 288 718 298 714 306 C728 324 752 334 774 344 L788 350 C690 347 610 344 520 344 C430 344 330 344 240 342 C150 340 80 338 16 340 Z');
+  maskCtx.fillStyle='#fff';
+  maskCtx.fill(silhouette);
+  const maskTexture=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,maskTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,maskCanvas);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.uniform1i(gl.getUniformLocation(program,'u_mask'),0);
 
   const resolution=gl.getUniformLocation(program,'u_resolution');
   const time=gl.getUniformLocation(program,'u_time');
