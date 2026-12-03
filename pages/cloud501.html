@@ -103,8 +103,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
 
       // A cloud is built from softly fused spherical volumes, not a silhouette mask.
       float d=cloudDistance(p);
-      float edgeNoise=(fbm(p*0.018+vec2(t*0.012,-t*0.008))-0.5)*5.0;
-      float softD=d+edgeNoise;
+      float softD=d;
       float coverage=1.0-smoothstep(-2.0,13.0,softD);
 
       // Estimate the fused volume's surface normal for directional lighting.
@@ -125,7 +124,7 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
       cloudColor+=vec3(1.0,0.76,0.58)*pow(topLight,5.0)*0.10;
 
       // Soft atmospheric falloff and subtle painterly brush variation.
-      float body=coverage*smoothstep(18.0,-18.0,softD);
+      float body=coverage;
       float halo=(1.0-smoothstep(0.0,42.0,abs(d)))*0.10;
       vec3 result=mix(sky,cloudColor,body);
       result=mix(result,vec3(0.91,0.95,0.97),halo*(1.0-body));
