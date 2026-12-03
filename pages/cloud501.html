@@ -69,6 +69,17 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
     }
     float outline(vec2 p){return texture2D(u_mask,p).r;}
 
+    // A low-cost divergence-free flow field (curl of a scalar stream function).
+    // It bends vapor paths into slow, continuous swirls without moving the SVG boundary.
+    vec2 curlFlow(vec2 p,float t){
+      float ax=p.x*2.4+t*.20;
+      float ay=p.y*2.8-t*.16;
+      return vec2(
+        2.8*sin(ax)*cos(ay)+1.1*cos(p.y*5.0+t*.11),
+        -2.4*cos(ax)*sin(ay)-1.0*sin(p.x*4.6-t*.13)
+      );
+    }
+
     void main(){
       vec2 uv=gl_FragCoord.xy/u_resolution;
       float aspect=u_resolution.x/u_resolution.y;
@@ -99,9 +110,15 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
         vec2 bend=vec2(z*.055*sin(t*.11+z*3.),z*.025*cos(t*.09+z*4.));
         vec2 sampleUV=q+bend;
         float bound=outline(sampleUV);
-        float broad=fbm((p+bend*1.5)*vec2(3.2,4.8)+vec2(z*2.8+t*.012,-t*.008));
-        float mid=fbm((p+bend)*vec2(8.5,11.)+vec2(-t*.018,z*5.));
-        float detail=fbm((p+bend)*vec2(18.,23.)+vec2(t*.012,z*8.));
+
+        // Different depth slices drift through the curl field at different speeds.
+        // This animates the vapor inside the fixed cloud silhouette.
+        vec2 flow=curlFlow(p*2.0+vec2(z*.7),t+z*1.8);
+        vec2 vapor=p+flow*.105+vec2(t*.006,-t*.009);
+        vec2 vaporBend=bend*1.5+flow*.018;
+        float broad=fbm((vapor+vaporBend)*vec2(3.2,4.8)+vec2(z*2.8,-t*.008));
+        float mid=fbm((vapor+bend)*vec2(8.5,11.)+vec2(-t*.018,z*5.));
+        float detail=fbm((vapor+bend)*vec2(18.,23.)+vec2(t*.012,z*8.));
         float erosion=(broad-.48)*.010+(mid-.5)*.003;
         float edge=smoothstep(.015,.76,bound+erosion);
         float body=smoothstep(.20,.62,broad*.62+mid*.30+detail*.08);
