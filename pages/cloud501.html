@@ -97,41 +97,38 @@ h1{margin:0;font-size:clamp(38px,6vw,72px);font-weight:500;letter-spacing:-.07em
       sky+=vec3(0.12,0.10,0.07)*atmosphericGlow*0.22;
 
       vec2 centered=(cloudUV-0.5)*vec2(1.9,1.0);
-      vec3 vaporColor=vec3(0.0);
-      float transmittance=1.0;
+      // One continuous density field: no depth slices or separately visible layers.
+      vec2 flow=curlFlow(centered*1.25,t);
+      vec2 drift=flow*0.035+vec2(t*0.003,-t*0.004);
+      vec2 p=centered*vec2(3.0,4.0)+drift*2.0;
 
-      // Integrate a compact volume. The SVG only bounds where vapor can exist;
-      // the cloud body itself is generated from moving density, not painted into the mask.
-      for(int i=0;i<10;i++){
-        float z=-0.45+float(i)*0.10;
-        float depth=sqrt(max(0.0,1.0-(z/0.53)*(z/0.53)));
-        vec2 flow=curlFlow(centered*1.7+vec2(z*0.55),t+z*1.4);
-        vec2 drift=flow*0.075+vec2(t*0.004,-t*0.006);
-        vec2 warped=cloudUV+drift+vec2(z*0.018*sin(t*0.08+z*3.0),z*0.012*cos(t*0.07+z*2.0));
+      // Gentle domain warping makes the vapor connect organically across the body.
+      vec2 warp=vec2(
+        fbm(p*0.52+vec2(2.0,-t*0.008)),
+        fbm(p*0.52+vec2(-4.0,t*0.007))
+      )-0.5;
+      vec2 field=p+warp*1.15+flow*0.045;
+      float broad=fbm(field*0.72);
+      float detail=fbm(field*1.65+vec2(8.3,-5.2));
+      float fine=noise(field*3.1+vec2(-2.4,6.8));
+      float vapor=broad*0.58+detail*0.30+fine*0.12;
 
-        float envelope=shapeAt(warped);
-        float softBoundary=smoothstep(0.025,0.72,envelope);
-        vec2 field=centered*vec2(3.0,4.2)+flow*0.11+vec2(z*1.7,-t*0.012);
-        float large=fbm(field);
-        float wisps=fbm(field*2.15+vec2(7.0,-3.0));
-        float densityNoise=smoothstep(0.24,0.76,large*0.72+wisps*0.28);
-        float density=softBoundary*depth*(0.42+0.58*densityNoise);
+      float envelope=shapeAt(cloudUV+drift*0.10);
+      float edge=smoothstep(0.015,0.52,envelope);
+      float body=smoothstep(0.27,0.72,vapor);
+      float density=edge*(0.22+0.78*body);
+      density*=smoothstep(0.0,0.22,envelope);
 
-        float topLight=smoothstep(-0.38,0.32,centered.y);
-        float internalShade=clamp(0.68+large*0.30+topLight*0.18+z*0.10,0.0,1.0);
-        vec3 lit=mix(vec3(0.52,0.63,0.72),vec3(1.0,0.99,0.96),internalShade);
-        lit=mix(lit,vec3(0.80,0.87,0.91),wisps*0.20);
+      // Soft internal lighting follows the same continuous density field.
+      float lightVariation=clamp(0.62+broad*0.28+detail*0.12+centered.y*0.10,0.0,1.0);
+      vec3 cloudLight=mix(vec3(0.62,0.72,0.79),vec3(1.0,0.99,0.97),lightVariation);
+      float underside=1.0-smoothstep(-0.30,0.42,centered.y);
+      cloudLight=mix(cloudLight,vec3(0.72,0.80,0.86),underside*0.24);
 
-        float a=1.0-exp(-density*0.19);
-        vaporColor+=transmittance*lit*a;
-        transmittance*=1.0-a;
-      }
-
-      // A broad, low-opacity scattering halo softens the transition into the sky.
-      float mask=shapeAt(cloudUV);
-      float halo=pow(clamp(mask,0.0,1.0),0.55)*0.10;
-      vec3 result=vaporColor+sky*transmittance;
-      result=mix(result,vec3(0.91,0.95,0.97),halo*(1.0-transmittance)*0.18);
+      float opacity=1.0-exp(-density*1.55);
+      float halo=pow(clamp(envelope,0.0,1.0),0.42)*0.075;
+      vec3 result=mix(sky,cloudLight,opacity);
+      result=mix(result,vec3(0.91,0.95,0.97),halo);
       gl_FragColor=vec4(pow(max(result,0.0),vec3(0.96)),1.0);
     }
   `;
